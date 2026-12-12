@@ -4,6 +4,7 @@ A personal Android edge panel with editable app cards, recent apps and notificat
 
 - Renamable Social, Dev tools and Settings cards, using their first available app as the group icon (a folder when empty).
 - Five Favorites above five Recent Apps; Notifications stays at the far right.
+- A fourth editable Folder immediately before Notifications. It starts empty, can be renamed, and uses its first app as its icon once populated.
 - Fixed-size five-column cards, smaller icons, single-line truncated names and Back navigation.
 - Empty group slots show +; app selection stays inside the same panel.
 - Notification previews and retained counts, with swipe dismissal and inline snoozing.
@@ -50,6 +51,7 @@ Use MacroDroid's Launch Activity action with package `dev.vlad.socialmenu` and o
 | Dev tools | `dev.vlad.socialmenu.DevMenuActivity` |
 | Settings | `dev.vlad.socialmenu.SettingsMenuActivity` |
 | Notifications | `dev.vlad.socialmenu.NotificationsMenuActivity` |
+| Extra folder | `dev.vlad.socialmenu.ExtraMenuActivity` |
 
 MacroDroid configures the trigger (hold, double press or another supported action). The APK does not itself intercept hardware keys.
 
@@ -66,3 +68,5 @@ Built and signature-verified version 2.0 (code 6), and upgraded a dedicated emul
 Passed nine JVM checks plus emulator navigation in portrait and landscape, same-size cards/picker, five Favorites and five Recents, Back/outside dismissal, group renaming, first-app/folder fallback icons, picker recreation, app-launch closure, four exported hardware entry points, automatic wallpaper refresh, inline/custom snooze, live notification capture, pull-down removal and app-open badge clearing. Wallpaper reads were verified with ordinary app permissions after dropping test-only shell privileges. The notification service and ledger implementations were preserved.
 
 Hardware button triggers still require MacroDroid configuration on each device. Icon rendering preserves the existing monochrome/Lawnicons styling; private per-app overrides made inside a third-party launcher may not be exposed by Android. Physical device policies can differ from the Android 15 emulator.
+
+Version 2.1 replaces the unused fourth top-row spacer with an independent editable Folder. Add apps with +, rename the title, and use Back to return; Social, Dev tools, Settings and Favorites retain their existing preference keys.
