@@ -1,0 +1,3 @@
+package dev.vlad.socialmenu;
+import android.content.*;import android.provider.Settings;
+public final class EdgeBootReceiver extends BroadcastReceiver {public void onReceive(Context context,Intent intent){if(Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())||Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction()))NotificationWakeReceiver.wake(context);if((Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())||Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction()))&&context.getSharedPreferences("edge-tab",0).getBoolean("enabled",false)&&Settings.canDrawOverlays(context))context.startForegroundService(new Intent(context,EdgeTabService.class));}}

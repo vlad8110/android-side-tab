@@ -1,0 +1,2 @@
+package dev.vlad.socialmenu;
+public class EdgePositionTest {public static void main(String[] args){if(EdgePosition.clamp(-50,100,900)!=100||EdgePosition.clamp(950,100,900)!=900)throw new AssertionError();if(EdgePosition.y(.5f,100,900)!=500)throw new AssertionError();if(Math.abs(EdgePosition.fraction(500,100,900)-.5f)>.001f)throw new AssertionError();if(EdgePosition.y(2,100,900)!=900)throw new AssertionError();System.out.println("PASS edge tab clamps to safe vertical limits and preserves relative position");}}

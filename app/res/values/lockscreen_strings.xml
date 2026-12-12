@@ -1,0 +1,1 @@
+<resources><string name="lockscreen_tab_description">Shows the draggable shortcut tab on the lock screen. Tapping requests the normal Android unlock prompt before opening shortcuts. This service does not read screen content, take screenshots, perform gestures, or intercept keys.</string></resources>

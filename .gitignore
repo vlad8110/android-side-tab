@@ -1,0 +1,19 @@
+# Local build output and signing material
+.local/
+build/
+release/
+checks/build/
+checks/jvm/
+*.apk
+*.apk.idsig
+*.aab
+*.dex
+*.class
+*.keystore
+*.jks
+*.p12
+.env
+.env.*
+local.properties
+.DS_Store
+__pycache__/

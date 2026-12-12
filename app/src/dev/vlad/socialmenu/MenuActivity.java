@@ -1,0 +1,98 @@
+package dev.vlad.socialmenu;
+import android.app.*;
+import android.os.Bundle;
+import android.content.*;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+public class MenuActivity extends Activity {
+ AlertDialog renameDialog;
+ final android.os.Handler wallpaperHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+ final Runnable wallpaperWatch=new Runnable(){public void run(){if(TabletAppearance.monochrome(MenuActivity.this))return;WallpaperSource.request(MenuActivity.this,false);if(visibleCards.contains(MenuActivity.this))wallpaperHandler.postDelayed(this,2000);}};
+ static final Set<MenuActivity> visibleCards=Collections.newSetFromMap(new IdentityHashMap<MenuActivity,Boolean>());
+ @Override protected void onStart(){super.onStart();visibleCards.add(this);wallpaperHandler.post(wallpaperWatch);EdgeTabService.cardsChanged();}
+ @Override protected void onStop(){wallpaperHandler.removeCallbacks(wallpaperWatch);visibleCards.remove(this);EdgeTabService.cardsChanged();super.onStop();}
+ static java.lang.ref.WeakReference<MenuActivity> activeMenu=new java.lang.ref.WeakReference<>(null);
+ void claimMenu(){MenuActivity previous=activeMenu.get();if(previous!=null&&previous!=this)previous.finish();activeMenu=new java.lang.ref.WeakReference<>(this);}
+ @Override protected void onDestroy(){if(renameDialog!=null)renameDialog.dismiss();wallpaperHandler.removeCallbacksAndMessages(null);visibleCards.remove(this);EdgeTabService.cardsChanged();if(activeMenu.get()==this)activeMenu.clear();super.onDestroy();}
+ @Override public void setContentView(View view){TabletAppearance.apply(this,view);super.setContentView(view);}
+ int dp(float value){return Math.round(getResources().getDisplayMetrics().density*value);}
+ boolean launchable(String pkg){if(ScriptShortcuts.macro(pkg)!=null)return launchable("com.arlosoft.macrodroid");try{return getPackageManager().getApplicationInfo(pkg,0).enabled&&getPackageManager().getLaunchIntentForPackage(pkg)!=null;}catch(Exception e){return false;}}
+ @Override public void onCreate(Bundle state){super.onCreate(state);claimMenu();setFinishOnTouchOutside(true);}
+ @Override protected void onResume(){super.onResume();if(((KeyguardManager)getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked()){finish();return;}showMenu();}
+ @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);claimMenu();showMenu();}
+ void launch(AppCatalog.Entry app){try{String macro=ScriptShortcuts.macro(app.pkg);Intent target=macro==null?getPackageManager().getLaunchIntentForPackage(app.pkg):new Intent("com.arlosoft.macrodroid.ShortcutDispatch").setClassName("com.arlosoft.macrodroid","com.arlosoft.macrodroid.ShortcutDispatchActivity").putExtra("com.arlosoft.macrodroid.MACRO_NAME",macro);if(target==null){showMenu();return;}target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(target);NotificationTracker.appOpened(app.pkg);finish();}catch(Exception e){Toast.makeText(this,"This app is no longer available",Toast.LENGTH_SHORT).show();showMenu();}}
+ String cardTitle(){return CardNames.title(this,choicesKey());}
+ void renameCard(String key){
+  if(renameDialog!=null)renameDialog.dismiss();
+  EditText input=new EditText(this);input.setSingleLine(true);input.setText(CardNames.title(this,key));input.setSelectAllOnFocus(true);input.setTextColor(0xffe7edf2);input.setHintTextColor(0xff9ea8ae);input.setHint("Card name");input.setContentDescription("Card name");input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
+  LinearLayout content=new LinearLayout(this);content.setPadding(dp(20),dp(8),dp(20),dp(8));content.addView(input,new LinearLayout.LayoutParams(-1,dp(56)));
+  renameDialog=new AlertDialog.Builder(this).setTitle("Rename card").setView(content).setNegativeButton("Cancel",null).setNeutralButton("Reset",(d,w)->{getSharedPreferences("card-names",0).edit().remove(key).apply();showMenu();}).setPositiveButton("Save",null).create();
+  renameDialog.setOnShowListener(d->{renameDialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xff171b1c));renameDialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);renameDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String name=input.getText().toString().trim();if(name.isEmpty()){input.setError("Enter a card name");return;}getSharedPreferences("card-names",0).edit().putString(key,name).apply();renameDialog.dismiss();showMenu();});input.requestFocus();});renameDialog.show();
+ }
+ boolean editable(){return true;}
+ String emptyMessage(){return "Tap + to add apps";}
+ String choicesKey(){if(this instanceof SettingsMenuActivity)return "settings";return this instanceof DevMenuActivity?"development":"social";}
+ List<AppCatalog.Entry> choices(){return CardApps.load(this,choicesKey());}
+ void saveChoices(List<AppCatalog.Entry> apps){org.json.JSONArray items=new org.json.JSONArray();try{for(AppCatalog.Entry app:apps){org.json.JSONObject item=new org.json.JSONObject();item.put("label",app.label);item.put("package",app.pkg);items.put(item);}getSharedPreferences("card-apps",0).edit().putString(choicesKey(),items.toString()).apply();NotificationTracker.changed();}catch(org.json.JSONException e){Toast.makeText(this,"Could not save app choices",Toast.LENGTH_SHORT).show();}}
+ String pickerTitle(){return "Add apps";}
+ void showAppPicker(){
+  Set<String> selected=new HashSet<>();for(AppCatalog.Entry app:choices())selected.add(app.pkg);
+  Map<String,AppCatalog.Entry> byPackage=new HashMap<>();Intent launcher=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+  for(android.content.pm.ResolveInfo info:getPackageManager().queryIntentActivities(launcher,0)){String pkg=info.activityInfo.packageName;if(!selected.contains(pkg)&&launchable(pkg))byPackage.put(pkg,new AppCatalog.Entry(info.loadLabel(getPackageManager()).toString(),pkg));}
+  if(this instanceof DevMenuActivity)for(AppCatalog.Entry shortcut:ScriptShortcuts.ITEMS)if(!selected.contains(shortcut.pkg)&&launchable(shortcut.pkg))byPackage.put(shortcut.pkg,shortcut);
+  List<AppCatalog.Entry> installed=new ArrayList<>(byPackage.values());installed.sort((a,b)->a.label.compareToIgnoreCase(b.label));
+  LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setPadding(dp(12),0,dp(12),0);EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Search apps");search.setTextColor(0xffe7edf2);search.setHintTextColor(0xff9ea8ae);content.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
+  ListView list=new ListView(this);list.setDividerHeight(0);content.addView(list,new LinearLayout.LayoutParams(-1,Math.min(dp(420),getResources().getDisplayMetrics().heightPixels-dp(230))));
+  List<AppCatalog.Entry> filtered=new ArrayList<>(installed);
+  BaseAdapter adapter=new BaseAdapter(){public int getCount(){return filtered.size();}public Object getItem(int position){return filtered.get(position);}public long getItemId(int position){return position;}public View getView(int position,View recycled,android.view.ViewGroup parent){AppCatalog.Entry app=filtered.get(position);LinearLayout row=new LinearLayout(MenuActivity.this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(8),dp(6),dp(8),dp(6));ImageView icon=new ImageView(MenuActivity.this);icon.setImageBitmap(ThemedIcons.render(MenuActivity.this,app.pkg,dp(36)));row.addView(icon,new LinearLayout.LayoutParams(dp(36),dp(36)));TextView label=new TextView(MenuActivity.this);label.setText(app.label);label.setTextColor(0xffe7edf2);label.setTextSize(15);label.setPadding(dp(12),0,0,0);row.addView(label,new LinearLayout.LayoutParams(0,dp(48),1));label.setGravity(Gravity.CENTER_VERTICAL);row.setContentDescription("Add "+app.label);return row;}};
+  list.setAdapter(adapter);AlertDialog dialog=new AlertDialog.Builder(this).setTitle(pickerTitle()).setView(content).setNegativeButton("Done",null).create();
+  list.setOnItemClickListener((parent,view,position,id)->{AppCatalog.Entry app=filtered.get(position);List<AppCatalog.Entry> apps=choices();apps.add(app);saveChoices(apps);dialog.dismiss();showMenu();});
+  search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){filtered.clear();String query=s.toString().trim().toLowerCase(Locale.ROOT);for(AppCatalog.Entry app:installed)if(app.label.toLowerCase(Locale.ROOT).contains(query))filtered.add(app);adapter.notifyDataSetChanged();}public void afterTextChanged(android.text.Editable e){}});
+  dialog.setOnShowListener(d->{dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xff171b1c));dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);});dialog.show();
+ }
+ final List<Runnable> badgeUpdates=new ArrayList<>();
+ void updateBadges(){for(Runnable update:badgeUpdates)update.run();}
+ View badgeIcon(ImageView icon,int size,java.util.function.IntSupplier counter){
+  FrameLayout frame=new FrameLayout(this);frame.addView(icon,new FrameLayout.LayoutParams(size,size));TextView badge=new TextView(this);badge.setTextColor(0xffffffff);badge.setTextSize(9);badge.setGravity(Gravity.CENTER);badge.setMinWidth(dp(18));badge.setPadding(dp(3),0,dp(3),0);GradientDrawable background=new GradientDrawable();background.setColor(TabletAppearance.monochrome(this)?0xff000000:0xffd94148);if(TabletAppearance.monochrome(this))background.setStroke(dp(1),0xffffffff);background.setCornerRadius(dp(10));badge.setBackground(background);frame.addView(badge,new FrameLayout.LayoutParams(-2,dp(18),Gravity.TOP|Gravity.RIGHT));Runnable update=()->{int count=counter.getAsInt();badge.setText(count>99?"99+":String.valueOf(count));badge.setContentDescription(count+" notifications");badge.setVisibility(count>0?View.VISIBLE:View.GONE);};badgeUpdates.add(update);update.run();return frame;
+ }
+ void showMenu(){
+  badgeUpdates.clear();
+  boolean development=this instanceof DevMenuActivity;
+  List<AppCatalog.Entry> apps=AppCatalog.available(choices(),this::launchable);
+  LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(12),dp(8),dp(12),dp(12));GradientDrawable panel=new GradientDrawable();panel.setColor(0xff000000);panel.setCornerRadius(dp(24));panel.setStroke(dp(1),0xff343a3f);card.setBackground(new WallpaperCard(this));
+  LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);TextView title=new TextView(this);title.setText(cardTitle());title.setTextColor(0xffe7edf2);title.setTextSize(16);title.setPadding(dp(4),0,0,0);header.addView(title,new LinearLayout.LayoutParams(0,dp(42),1));title.setGravity(Gravity.CENTER_VERTICAL);title.setMaxLines(1);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setContentDescription("Rename "+cardTitle());title.setTooltipText("Tap to rename");android.graphics.drawable.Drawable pencil=getDrawable(android.R.drawable.ic_menu_edit).mutate();pencil.setTint(0xffe7e7e7);pencil.setBounds(0,0,dp(16),dp(16));title.setCompoundDrawables(null,null,pencil,null);title.setCompoundDrawablePadding(dp(6));title.setOnClickListener(v->renameCard(choicesKey()));
+  TextView close=new TextView(this);close.setText("+");close.setTextColor(0xffc4c4c4);close.setTextSize(26);close.setGravity(Gravity.CENTER);close.setContentDescription("Add apps");close.setOnClickListener(v->showAppPicker());if(editable())header.addView(close,new LinearLayout.LayoutParams(dp(36),dp(42)));card.addView(header);
+  close.setOnDragListener((v,event)->{if(!(event.getLocalState() instanceof String))return false;switch(event.getAction()){
+   case DragEvent.ACTION_DRAG_STARTED:close.setText("−");close.setContentDescription("Remove dragged app");return true;
+   case DragEvent.ACTION_DRAG_ENTERED:close.setTextColor(0xffff8c8c);return true;
+   case DragEvent.ACTION_DRAG_EXITED:close.setTextColor(0xffc4c4c4);return true;
+   case DragEvent.ACTION_DRAG_ENDED:close.setText("+");close.setTextColor(0xffc4c4c4);close.setContentDescription("Add apps");return true;
+   case DragEvent.ACTION_DROP:String pkg=(String)event.getLocalState();List<AppCatalog.Entry> selected=choices();for(AppCatalog.Entry app:selected)if(app.pkg.equals(pkg)){new AlertDialog.Builder(this).setTitle("Remove "+app.label+"?").setMessage("Remove from this card. The app stays installed.").setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->{List<AppCatalog.Entry> current=choices();current.removeIf(entry->entry.pkg.equals(pkg));saveChoices(current);showMenu();}).show();break;}return true;
+   default:return true;
+  }});
+  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);GridLayout grid=new GridLayout(this);int columns=4;grid.setColumnCount(columns);
+  scroll.setOnDragListener((v,event)->{if(!(event.getLocalState() instanceof String))return false;if(event.getAction()==DragEvent.ACTION_DRAG_LOCATION){if(event.getY()<dp(36))scroll.smoothScrollBy(0,-dp(20));else if(event.getY()>scroll.getHeight()-dp(36))scroll.smoothScrollBy(0,dp(20));}return true;});
+  int width=Math.min(dp(344),getResources().getDisplayMetrics().widthPixels-dp(24));int cellWidth=(width-dp(24))/columns;
+  for(AppCatalog.Entry app:apps){
+   LinearLayout cell=new LinearLayout(this);cell.setOrientation(1);cell.setGravity(Gravity.CENTER);cell.setPadding(dp(2),dp(4),dp(2),dp(2));cell.setContentDescription(app.label);cell.setClickable(true);cell.setFocusable(true);cell.setOnClickListener(v->launch(app));if(editable())cell.setOnLongClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);return v.startDragAndDrop(ClipData.newPlainText("card-app",app.pkg),new View.DragShadowBuilder(v),app.pkg,0);});
+   cell.setOnDragListener((v,event)->{if(!(event.getLocalState() instanceof String))return false;switch(event.getAction()){
+    case DragEvent.ACTION_DRAG_STARTED:return true;
+    case DragEvent.ACTION_DRAG_ENTERED:v.setAlpha(.55f);return true;
+    case DragEvent.ACTION_DRAG_EXITED:case DragEvent.ACTION_DRAG_ENDED:v.setAlpha(1f);return true;
+    case DragEvent.ACTION_DROP:List<AppCatalog.Entry> selected=choices();if(AppCatalog.move(selected,(String)event.getLocalState(),app.pkg)){saveChoices(selected);showMenu();}v.setAlpha(1f);return true;
+    default:return true;
+   }});
+   android.util.TypedValue ripple=new android.util.TypedValue();getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless,ripple,true);if(ripple.resourceId!=0)cell.setForeground(getDrawable(ripple.resourceId));
+   ImageView icon=new ImageView(this);icon.setImageBitmap(ThemedIcons.render(this,app.pkg,dp(56)));icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);cell.addView(badgeIcon(icon,dp(56),()->NotificationTracker.count(app.pkg)),new LinearLayout.LayoutParams(dp(56),dp(56)));
+   TextView label=new TextView(this);label.setText(app.label);label.setTextColor(0xffe7edf2);label.setTextSize(11);label.setMaxLines(2);label.setGravity(Gravity.CENTER);label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(24));lp.topMargin=dp(2);cell.addView(label,lp);
+   GridLayout.LayoutParams gp=new GridLayout.LayoutParams();gp.width=cellWidth;gp.height=dp(88);grid.addView(cell,gp);
+  }
+  scroll.addView(grid,new ScrollView.LayoutParams(-1,-2));int gridHeight=(apps.size()+columns-1)/columns*dp(88);int availableHeight=getResources().getDisplayMetrics().heightPixels-dp(130);card.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(gridHeight,Math.max(dp(120),availableHeight-dp(62)))));
+  if(apps.isEmpty()){TextView empty=new TextView(this);empty.setText(emptyMessage());empty.setTextColor(Color.LTGRAY);empty.setPadding(dp(8),dp(24),dp(8),dp(24));card.addView(empty);}
+  setContentView(card);Window window=getWindow();window.setBackgroundDrawableResource(android.R.color.transparent);window.setLayout(width,WindowManager.LayoutParams.WRAP_CONTENT);window.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);WindowManager.LayoutParams attrs=window.getAttributes();attrs.x=dp(8);attrs.dimAmount=.75f;window.setAttributes(attrs);
+  getSharedPreferences("menu-state",0).edit().putInt("visibleApps",apps.size()).putInt("gravity",attrs.gravity).putInt("width",width).putInt("rightMargin",attrs.x).apply();
+ }
+}

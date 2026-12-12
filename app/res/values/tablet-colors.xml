@@ -1,0 +1,1 @@
+<resources><color name="side_tab_background">#101010</color><style name="TabletPopupTheme" parent="PopupTheme"><item name="android:colorAccent">#FFFFFF</item></style><style name="TabletSetupTheme" parent="android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#FFFFFF</item></style></resources>
