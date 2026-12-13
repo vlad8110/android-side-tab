@@ -82,7 +82,7 @@ public final class SettingsBackupCheck extends Instrumentation {
             prefs("folder-icons").edit().putString("social","symbol:star").commit();
             prefs("favorite-apps").edit().putString("slot-1","com.android.settings").commit();
             prefs("group-order").edit().putString("ids","settings,social,development").commit();
-            prefs("appearance").edit().putBoolean("match-wallpaper",true).commit();
+            prefs("appearance").edit().putBoolean("match-wallpaper",true).putBoolean("keep-app-visible",false).commit();
             prefs("edge-tab").edit().putFloat("position",.75f).commit();
             prefs("retained-card-badges").edit().putString("private","personal-message").commit();
             String[] names={"card-names","card-apps","folder-icons","favorite-apps","group-order","appearance","edge-tab"};
@@ -104,6 +104,15 @@ public final class SettingsBackupCheck extends Instrumentation {
                 choose(RESTORE,false);dialog("OK");
                 for(String section:names)check(before.get(section).equals(prefs(section).getAll()),"Bad input modified "+section);
             }
+            org.json.JSONObject old=new org.json.JSONObject(saved);
+            old.put("side-tab-settings",1);
+            old.getJSONObject("appearance").remove("keep-app-visible");
+            try(OutputStream stream=files.openOutputStream(uri,"wt")){
+                stream.write(old.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            choose(RESTORE,false);dialog("Restore");
+            await(()->prefs("appearance").getBoolean("keep-app-visible",true),"Older backups use floating mode");
+            check(prefs("appearance").getBoolean("match-wallpaper",false),"Older backup preserves matching");
             runOnMainSync(setup::finish);
             out.putString("stream","PASS scoped backup, confirmation, cancellation, restore and invalid input");
             result=-1;

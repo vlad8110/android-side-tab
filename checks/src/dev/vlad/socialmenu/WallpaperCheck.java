@@ -17,10 +17,70 @@ public final class WallpaperCheck extends Instrumentation {
  void await(BooleanSupplier test,String why){long end=SystemClock.elapsedRealtime()+8000;while(SystemClock.elapsedRealtime()<end){if(test.getAsBoolean())return;SystemClock.sleep(40);}throw new AssertionError(why);}
  void result(TabletSetupActivity setup,int code,Uri uri){final Intent[] sent={null};ActivityMonitor monitor=new ActivityMonitor(){public ActivityResult onStartActivity(Intent intent){sent[0]=intent;return new ActivityResult(code,uri==null?null:new Intent().setData(uri));}};addMonitor(monitor);try{runOnMainSync(()->find(setup.getWindow().getDecorView(),"Choose background").performClick());waitForIdleSync();}finally{removeMonitor(monitor);}check(sent[0]!=null&&MediaStore.ACTION_PICK_IMAGES.equals(sent[0].getAction())&&"image/*".equals(sent[0].getType()),"Image-only system picker requested");}
  int pixel(Context context){WallpaperCard card=new WallpaperCard(context);card.setBounds(0,0,200,200);Bitmap image=Bitmap.createBitmap(200,200,Bitmap.Config.ARGB_8888);card.draw(new Canvas(image));int color=image.getPixel(100,100);image.recycle();return color;}
+ private void checkDefault(Context context){
+  ShortcutMenuActivity hub=(ShortcutMenuActivity)startActivitySync(
+      new Intent(context,ShortcutMenuActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+  waitForIdleSync();
+  View root=hub.getWindow().getDecorView();
+  View panel=root.findViewWithTag("side-tab-panel");
+  Rect window=hub.getWindowManager().getCurrentWindowMetrics().getBounds();
+  check(root.getWidth()==window.width()&&root.getHeight()==window.height(),
+        "Background must cover the full display");
+  check(panel.getWidth()==hub.panel().panelWidth()&&panel.getHeight()==hub.panel().panelHeight(),
+        "Only the backdrop should expand");
+  check((hub.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)==0,
+        "Default must not show the system wallpaper");
+  await(()->{
+   Bitmap screen=getUiAutomation().takeScreenshot();
+   try {
+    int w=screen.getWidth(),h=screen.getHeight();
+    int[] origin=new int[2];panel.getLocationOnScreen(origin);
+    int top=screen.getPixel(w/4,h/9),bottom=screen.getPixel(w/3,h*93/100);
+    int dark=screen.getPixel(origin[0]+hub.panel().dp(8),origin[1]+panel.getHeight()/2);
+    return Color.blue(top)>Color.red(top)+6 && Color.red(bottom)>Color.blue(bottom)+6
+        && Color.red(dark)<10 && Color.green(dark)<10 && Color.blue(dark)<10;
+   }finally{screen.recycle();}
+  },"Default should have navy and burgundy edges around a near-black card");
+  runOnMainSync(hub::finish);
+  waitForIdleSync();
+ }
+
+ private void checkContinuity(ShortcutMenuActivity hub) throws java.io.IOException {
+  // A strong horizon must cross the panel border at the same screen coordinates.
+  Bitmap pattern=Bitmap.createBitmap(400,400,Bitmap.Config.ARGB_8888);
+  pattern.eraseColor(Color.BLUE);
+  Paint paint=new Paint();paint.setColor(Color.RED);
+  new Canvas(pattern).drawRect(0,0,400,200,paint);
+  getUiAutomation().adoptShellPermissionIdentity();
+  try{WallpaperManager.getInstance(hub).setBitmap(pattern);}
+  finally{getUiAutomation().dropShellPermissionIdentity();pattern.recycle();}
+  await(()->{
+   Bitmap screen=getUiAutomation().takeScreenshot();
+   try{
+    // Dynamic color changes can recreate the foreground activity.
+    MenuActivity current=MenuActivity.activeMenu.get();
+    if(!(current instanceof ShortcutMenuActivity))return false;
+    View panel=current.getWindow().getDecorView().findViewWithTag("side-tab-panel");
+    if(panel==null||!panel.isLaidOut())return false;
+    int[] origin=new int[2];panel.getLocationOnScreen(origin);
+    if(origin[0]<hub.panel().dp(5))return false;
+    int outside=origin[0]-hub.panel().dp(5),inside=origin[0]+hub.panel().dp(7);
+    int top=origin[1]+hub.panel().dp(26),bottom=origin[1]+panel.getHeight()-hub.panel().dp(26);
+    if(Color.red(screen.getPixel(outside,top))<165||Color.blue(screen.getPixel(outside,bottom))<165)return false;
+    int horizon=top;
+    while(horizon<bottom&&Color.red(screen.getPixel(outside,horizon))>Color.blue(screen.getPixel(outside,horizon)))horizon++;
+    int upper=screen.getPixel(inside,horizon-hub.panel().dp(6)),lower=screen.getPixel(inside,horizon+hub.panel().dp(6));
+    return Color.red(upper)>50&&Color.blue(upper)<15&&Color.blue(lower)>50&&Color.red(lower)<15
+        && Color.red(screen.getPixel(screen.getWidth()/2,2))>50
+        && Color.blue(screen.getPixel(screen.getWidth()/3,screen.getHeight()-3))>50;
+   }finally{screen.recycle();}
+  },"One continuous wallpaper must reach the screen edges and remain legible under the card");
+ }
  public void onCreate(Bundle b){super.onCreate(b);start();}
  public void onStart(){Bundle out=new Bundle();Uri uri=null;try{
   Context context=getTargetContext();String[] permissions=context.getPackageManager().getPackageInfo(context.getPackageName(),android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;for(String permission:permissions)check(!permission.contains("STORAGE")&&!permission.startsWith("android.permission.READ_MEDIA"),"No broad storage/media permission in APK");
   WallpaperSource.request(context,true);await(()->WallpaperSource.current()==null,"No image on fresh install");check(Color.alpha(WallpaperSource.color())==255,"Opaque color/dark fallback without image");
+  checkDefault(context);
   Bitmap system=Bitmap.createBitmap(128,128,Bitmap.Config.ARGB_8888);system.eraseColor(Color.RED);getUiAutomation().adoptShellPermissionIdentity();try{WallpaperManager.getInstance(context).setBitmap(system);}finally{getUiAutomation().dropShellPermissionIdentity();}await(()->Color.red(WallpaperSource.color())>Color.blue(WallpaperSource.color())+10,"Permission-free fallback follows red wallpaper colors");
   TabletSetupActivity setup=(TabletSetupActivity)startActivitySync(new Intent(context,TabletSetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();
   runOnMainSync(()->{check(find(setup.getWindow().getDecorView(),"Choose background")!=null,"Choose background available");check(find(setup.getWindow().getDecorView(),"Remove background")!=null,"Remove background available");});
@@ -35,7 +95,7 @@ public final class WallpaperCheck extends Instrumentation {
   check((hub.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)!=0,"Ask Android to display the wallpaper");
   View panel=hub.getWindow().getDecorView().findViewWithTag("side-tab-panel");
   int[] point=new int[2];panel.getLocationOnScreen(point);
-  point[0]+=hub.dp(8);point[1]+=panel.getHeight()/2;
+  point[0]+=hub.panel().dp(8);point[1]+=panel.getHeight()/2;
   if(Build.VERSION.SDK_INT>=34)check(!hub.getWindow().getAttributes().areWallpaperTouchEventsEnabled(),"Wallpaper must not receive panel touches");
   await(()->{Bitmap screen=getUiAutomation().takeScreenshot();int c=screen.getPixel(point[0],point[1]);screen.recycle();return Color.red(c)>70&&Color.blue(c)<12&&Color.green(c)<12;},"Red wallpaper visible through card");
   system.eraseColor(Color.BLUE);getUiAutomation().adoptShellPermissionIdentity();try{WallpaperManager.getInstance(context).setBitmap(system);}finally{getUiAutomation().dropShellPermissionIdentity();}system.recycle();await(()->Color.blue(WallpaperSource.color())>Color.red(WallpaperSource.color())+10,"Wallpaper-color listener refreshes fallback automatically");
@@ -47,15 +107,19 @@ public final class WallpaperCheck extends Instrumentation {
     context.getSharedPreferences("appearance",0).edit().remove(override).commit();
    }
   });
+  checkContinuity(hub);
   check(WallpaperSource.hasImage(context),"Matching preserves the chosen photo");
-  runOnMainSync(hub::finish);waitForIdleSync();
-  runOnMainSync(()->find(setup.getWindow().getDecorView(),"Match phone wallpaper").performClick());
+  runOnMainSync(()->MenuActivity.activeMenu.get().finish());waitForIdleSync();
+  TabletSetupActivity resumed=(TabletSetupActivity)startActivitySync(new Intent(context,TabletSetupActivity.class)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
+  waitForIdleSync();
+  runOnMainSync(()->find(resumed.getWindow().getDecorView(),"Match phone wallpaper").performClick());
   check(pixel(context)==0xff285080,"Turning matching off restores the photo");
   context.getContentResolver().delete(uri,null,null);uri=null;
   Bitmap saved=BitmapFactory.decodeFile(new java.io.File(context.getNoBackupFilesDir(),"card-background.png").getPath());check(saved!=null&&saved.getWidth()==1024&&saved.getPixel(400,300)==0xff3264a0,"Private scaled copy survives deleting original media");saved.recycle();
-  result(setup,Activity.RESULT_CANCELED,null);check(WallpaperSource.current()==chosen,"Cancel preserves existing selection");
-  result(setup,Activity.RESULT_OK,Uri.parse("content://invalid.side.tab/image"));SystemClock.sleep(500);check(WallpaperSource.current()==chosen&&WallpaperSource.hasImage(context),"Unreadable selection preserves previous background");
-  runOnMainSync(()->find(setup.getWindow().getDecorView(),"Remove background").performClick());await(()->!WallpaperSource.hasImage(context)&&WallpaperSource.current()==null,"Remove deletes private copy and cached pixels");check(Color.alpha(WallpaperSource.color())==255,"Removal restores opaque color fallback");runOnMainSync(setup::finish);
+  result(resumed,Activity.RESULT_CANCELED,null);check(WallpaperSource.current()==chosen,"Cancel preserves existing selection");
+  result(resumed,Activity.RESULT_OK,Uri.parse("content://invalid.side.tab/image"));SystemClock.sleep(500);check(WallpaperSource.current()==chosen&&WallpaperSource.hasImage(context),"Unreadable selection preserves previous background");
+  runOnMainSync(()->find(resumed.getWindow().getDecorView(),"Remove background").performClick());await(()->!WallpaperSource.hasImage(context)&&WallpaperSource.current()==null,"Remove deletes private copy and cached pixels");check(Color.alpha(WallpaperSource.color())==255,"Removal restores opaque color fallback");runOnMainSync(resumed::finish);
   out.putString("stream","PASS live system wallpaper, picker intent, cancellation, scaled private image, original deletion, invalid input, both style overrides, removal and permission-free fallback\n");finish(-1,out);
  }catch(Throwable e){out.putString("stream","FAILED "+e);finish(0,out);}finally{if(uri!=null)getTargetContext().getContentResolver().delete(uri,null,null);}}
 }

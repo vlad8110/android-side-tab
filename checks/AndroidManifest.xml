@@ -24,5 +24,6 @@
   <instrumentation android:name="dev.vlad.socialmenu.FolderIconCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <instrumentation android:name="dev.vlad.socialmenu.RecentFlowCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <instrumentation android:name="dev.vlad.socialmenu.SettingsBackupCheck" android:targetPackage="dev.vlad.socialmenu"/>
+  <instrumentation android:name="dev.vlad.socialmenu.ForegroundAppCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <application android:label="Temporary card checks" android:allowBackup="false"/>
 </manifest>

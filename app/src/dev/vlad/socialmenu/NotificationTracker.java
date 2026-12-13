@@ -88,5 +88,5 @@ public final class NotificationTracker extends NotificationListenerService {
  static int total(Context context,String card){Set<String> packages=new HashSet<>();for(AppCatalog.Entry app:CardApps.load(context,card))packages.add(app.pkg);long total=0;for(String pkg:packages)total+=count(pkg);return (int)Math.min(Integer.MAX_VALUE,total);}
  static int allTotal(){long total=0;for(int count:counts.values())total+=count;return (int)Math.min(Integer.MAX_VALUE,total);}
  static boolean hasCardAlerts(Context context){return allTotal()>0;}
- static void changed(){new Handler(Looper.getMainLooper()).post(()->{EdgeTabService.notificationCountsChanged();for(MenuActivity card:new ArrayList<>(MenuActivity.visibleCards))card.updateBadges();});}
+ static void changed(){new Handler(Looper.getMainLooper()).post(()->{EdgeTabService.notificationCountsChanged();for(MenuActivity card:new ArrayList<>(MenuActivity.visibleCards))card.panel().updateBadges();});}
 }

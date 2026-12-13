@@ -1,5 +1,13 @@
 # Release notes
 
+## 2.10-android — code 16
+
+- Enable Keep current app visible by default. The edge tab opens a compact overlay that keeps the existing app on screen. Folder editing, app picking and Notifications stay in the overlay.
+- Add a near-black card with a thin gray outline. Turn off Keep current app visible to use a full-screen backdrop with navy shading above and burgundy below.
+- Match phone wallpaper uses wallpaper colors on the floating card and one continuous home wallpaper in full-screen mode. Darken the controls and system bars for readability. Android controls the crop.
+- Keep the card clear of system bars and cutouts in portrait and landscape. Outside taps still close the panel.
+- Backups now include the floating mode switch. Older backups restore with the switch on. Keep saved photos, solid dark and monochrome settings. No additional permissions are required.
+
 ## 2.9-android — code 15
 
 - Add optional home-screen wallpaper matching. Android displays the wallpaper without granting access to its image file. Switching matching off restores the saved photo or wallpaper colors.

@@ -6,15 +6,19 @@ import android.graphics.drawable.Drawable;
 
 final class WallpaperCard extends Drawable {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final boolean solidDark, usePhoto;
-    final boolean systemWallpaper;
+    private final boolean usePhoto, matchTint;
+    final boolean systemWallpaper, solidDark;
     private final float radius, stroke;
 
-    WallpaperCard(Context context) {
+    WallpaperCard(Context context) { this(context, false); }
+
+    WallpaperCard(Context context, boolean floating) {
         solidDark = WallpaperSource.solidDark(context);
         boolean match = WallpaperSource.matchSelected(context);
         usePhoto = !solidDark && !match;
-        systemWallpaper = !solidDark && match && WallpaperSource.supported(context);
+        // Android cannot show the system wallpaper behind an overlay on another app.
+        matchTint = floating && match;
+        systemWallpaper = !floating && !solidDark && match && WallpaperSource.supported(context);
         if (!solidDark && !systemWallpaper) WallpaperSource.register(context, this);
         stroke = context.getResources().getDisplayMetrics().density;
         radius = 22 * stroke;
@@ -26,11 +30,17 @@ final class WallpaperCard extends Drawable {
         clip.addRoundRect(bounds, radius, radius, Path.Direction.CW);
         int checkpoint = canvas.save();
         canvas.clipPath(clip);
-        if (solidDark) canvas.drawColor(0xff181818);
-        else if (systemWallpaper) canvas.drawColor(0x70000000);
-        else canvas.drawColor(WallpaperSource.color());
-
         Bitmap photo = usePhoto ? WallpaperSource.current() : null;
+        if (solidDark) canvas.drawColor(0xff181818);
+        else if (systemWallpaper) canvas.drawColor(0xaa000000);
+        else {
+            int tint = WallpaperSource.color();
+            // Keep only a trace of Android's wallpaper colors on the black default card.
+            canvas.drawColor(photo == null && !matchTint
+                    ? Color.rgb(Color.red(tint)/12, Color.green(tint)/12, Color.blue(tint)/12)
+                    : tint);
+        }
+
         if (photo != null) {
             float scale = Math.max(bounds.width()/photo.getWidth(), bounds.height()/photo.getHeight());
             float w = photo.getWidth()*scale, h = photo.getHeight()*scale;
@@ -42,7 +52,7 @@ final class WallpaperCard extends Drawable {
         canvas.restoreToCount(checkpoint);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(stroke);
-        paint.setColor(solidDark ? 0xff666666 : 0xff525252);
+        paint.setColor(systemWallpaper ? 0xff858585 : 0xff666666);
         bounds.inset(stroke/2,stroke/2);
         canvas.drawRoundRect(bounds, radius, radius, paint);
         paint.setStyle(Paint.Style.FILL);

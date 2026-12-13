@@ -23,7 +23,7 @@ final class SettingsBackup {
         KEYS.put("folder-icons", folders);
         KEYS.put("favorite-apps", Arrays.asList("slot-0", "slot-1", "slot-2", "slot-3"));
         KEYS.put("group-order", Collections.singletonList("ids"));
-        KEYS.put("appearance", Arrays.asList("solid-dark", "match-wallpaper", "monochrome"));
+        KEYS.put("appearance", Arrays.asList("solid-dark", "match-wallpaper", "monochrome", "keep-app-visible"));
         KEYS.put("edge-tab", Collections.singletonList("position"));
     }
     private final Map<String,Map<String,Object>> sections = new LinkedHashMap<>();
@@ -43,7 +43,7 @@ final class SettingsBackup {
         StringWriter text = new StringWriter();
         try (JsonWriter writer = new JsonWriter(text)) {
             writer.setIndent("  ");
-            writer.beginObject().name(VERSION).value(1);
+            writer.beginObject().name(VERSION).value(2);
             for (Map.Entry<String,Map<String,Object>> section : capture(app).sections.entrySet()) {
                 writer.name(section.getKey()).beginObject();
                 for (Map.Entry<String,Object> item : section.getValue().entrySet()) {
@@ -83,14 +83,15 @@ final class SettingsBackup {
     private static SettingsBackup parse(byte[] bytes) throws IOException {
         String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
         SettingsBackup backup = new SettingsBackup();
-        boolean versionSeen = false;
+        int version = 0;
         try (JsonReader reader = new JsonReader(new StringReader(text))) {
             reader.beginObject();
             while (reader.hasNext()) {
                 String section = reader.nextName();
                 if (VERSION.equals(section)) {
-                    require(!versionSeen && reader.peek() == JsonToken.NUMBER && reader.nextInt() == 1);
-                    versionSeen = true;
+                    require(version == 0 && reader.peek() == JsonToken.NUMBER);
+                    version = reader.nextInt();
+                    require(version == 1 || version == 2);
                     continue;
                 }
                 List<String> keys = KEYS.get(section);
@@ -103,12 +104,18 @@ final class SettingsBackup {
                     values.put(key, readValue(reader, section));
                 }
                 reader.endObject();
-                require(values.size() == keys.size());
                 backup.sections.put(section, values);
             }
             reader.endObject();
-            require(reader.peek() == JsonToken.END_DOCUMENT && versionSeen && backup.sections.size() == KEYS.size());
+            require(reader.peek() == JsonToken.END_DOCUMENT && version > 0 && backup.sections.size() == KEYS.size());
         }
+        if (version == 1) {
+            Map<String,Object> appearance = backup.sections.get("appearance");
+            require(!appearance.containsKey("keep-app-visible"));
+            appearance.put("keep-app-visible", null); // Older backups get the floating default.
+        }
+        for (String section : KEYS.keySet())
+            require(backup.sections.get(section).size() == KEYS.get(section).size());
         return backup;
     }
 

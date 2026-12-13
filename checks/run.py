@@ -13,13 +13,21 @@ ROOT = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--serial', required=True, help='Disposable emulator serial (all test app data is cleared)')
 parser.add_argument('--only', nargs='*', help='Optional instrumentation class names')
-parser.add_argument('--landscape', action='store_true', help='Use a short 731 x 411 dp display')
+display = parser.add_mutually_exclusive_group()
+display.add_argument('--portrait', action='store_true', help='Use an 810 x 1280 phone display at 272 dpi')
+display.add_argument('--landscape', action='store_true', help='Use a short 731 x 411 dp display')
 args = parser.parse_args()
 if not args.serial.startswith('emulator-'):
     parser.error('Only disposable emulator serials are accepted; fixtures replace the MacroDroid package.')
 sdk = Path(os.environ.get('ANDROID_SDK_ROOT', os.environ.get('ANDROID_HOME', str(Path.home() / 'Library/Android/sdk'))))
 adb = [str(sdk / 'platform-tools/adb'), '-s', args.serial]
-output = ROOT / 'checks/build/results' / (args.serial + ('-landscape' if args.landscape else ''))
+if args.landscape:
+    suffix, size, density = '-landscape', '1920x1080', '420'
+elif args.portrait:
+    suffix, size, density = '-portrait', '810x1280', '272'
+else:
+    suffix, size, density = '', 'reset', 'reset'
+output = ROOT / 'checks/build/results' / (args.serial + suffix)
 output.mkdir(parents=True, exist_ok=True)
 
 def call(*words, timeout=30, check=True):
@@ -35,8 +43,8 @@ launcher = call('shell', 'cmd', 'package', 'resolve-activity', '--brief', '-a', 
 if 'TabletSetupActivity' not in launcher:
     raise RuntimeError('Standalone launcher must resolve to setup: ' + launcher)
 call('shell', 'wm', 'dismiss-keyguard')
-call('shell', 'wm', 'size', '1920x1080' if args.landscape else 'reset')
-call('shell', 'wm', 'density', '420' if args.landscape else 'reset')
+call('shell', 'wm', 'size', size)
+call('shell', 'wm', 'density', density)
 listener = 'dev.vlad.socialmenu/.NotificationTracker'
 live = {'CardFlowCheck', 'NotificationSnoozeCheck', 'CustomSnoozeCheck', 'ShowcasePrivacy', 'NotificationCapacityCheck'}
 manifest = ET.parse(ROOT / 'checks/AndroidManifest.xml').getroot()

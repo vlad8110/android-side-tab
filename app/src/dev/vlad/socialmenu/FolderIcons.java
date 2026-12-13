@@ -34,14 +34,14 @@ final class FolderIcons {
         return null;
     }
 
-    static String selected(MenuActivity card, String key) {
+    static String selected(MenuPanel card, String key) {
         String id = card.getSharedPreferences("folder-icons", 0).getString(key, AUTO);
         if (AUTO.equals(id) || symbol(id) != null || card.launchable(id)) return id;
         // An uninstalled or disabled app should not leave an invisible shortcut.
         return AUTO;
     }
 
-    static void select(MenuActivity card, String key, String id) {
+    static void select(MenuPanel card, String key, String id) {
         SharedPreferences.Editor edit = card.getSharedPreferences("folder-icons", 0).edit();
         if (AUTO.equals(id)) edit.remove(key);
         else edit.putString(key, id);
@@ -62,7 +62,7 @@ final class FolderIcons {
         return options;
     }
 
-    static String render(MenuActivity card, ImageView icon, String id, String first, int size) {
+    static String render(MenuPanel card, ImageView icon, String id, String first, int size) {
         if (AUTO.equals(id)) {
             if (first == null) {
                 icon.setImageResource(R.drawable.shortcut_folder);

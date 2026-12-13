@@ -15,6 +15,7 @@
     <item name="move_earlier_action" type="id"/>
     <item name="move_later_action" type="id"/>
     <item name="edit_item_action" type="id"/>
+    <string name="keep_app_visible">Keep current app visible</string>
     <string name="match_phone_wallpaper">Match phone wallpaper</string>
     <string name="choose_folder_icon">Choose folder icon</string>
     <string name="folder_icons">Folder icons</string>

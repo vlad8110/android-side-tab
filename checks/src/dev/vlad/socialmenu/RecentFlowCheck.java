@@ -51,12 +51,15 @@ public final class RecentFlowCheck extends Instrumentation {
         Bundle out=new Bundle();
         try{
             shell("am start -W -a android.settings.SETTINGS");
+            awaitForeground("com.android.settings");
             shell("am start -W -n "+APP+"/.MainActivity");
+            awaitForeground(APP);
             MenuActivity history=open(RecentMenuActivity.class);
             await(()->NAME.equals(item(history,"group-grid",0).getContentDescription())
                     &&"Settings".equals(item(history,"group-grid",1).getContentDescription()),
                     "Cold Recent Apps must load real launches, newest first");
             shell("am start -W -a android.settings.SETTINGS");
+            awaitForeground("com.android.settings");
             MenuActivity hub=open(ShortcutMenuActivity.class);
             await(()->"Recent app: Settings".equals(item(hub,"recents-row",0).getContentDescription())
                     &&("Recent app: "+NAME).equals(item(hub,"recents-row",1).getContentDescription()),
@@ -72,7 +75,7 @@ public final class RecentFlowCheck extends Instrumentation {
             for(int i=0;i<4;i++)if(item(denied,"recents-row",i).getContentDescription()!=null)
                 throw new AssertionError("Cached apps visible without Usage Access");
             MenuActivity privateCard=open(RecentMenuActivity.class);
-            if(!privateCard.choices().isEmpty())throw new AssertionError("History visible without access");
+            if(!privateCard.panel().choices().isEmpty())throw new AssertionError("History visible without access");
             shell("appops set dev.vlad.socialmenu GET_USAGE_STATS allow");
             MenuActivity allowed=open(RecentMenuActivity.class);
             await(()->NAME.equals(item(allowed,"group-grid",0).getContentDescription()),"Re-grant restores history");

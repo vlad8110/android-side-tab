@@ -1,6 +1,6 @@
 # Android Side Tab
 
-A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.9-android (code 15)**.
+A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.10-android (code 16)**.
 
 - Four-column Social, Dev tools and Settings groups, with editable names, icons and membership.
 - Four Favorites above four Recent Apps. Notifications stays at the far right.
@@ -25,11 +25,15 @@ Signing is unchanged: builds use the configured keystore, or the existing ignore
 
 ## Backgrounds and privacy
 
-In setup, enable **Match phone wallpaper** to show the current home-screen wallpaper through and around the card. Android draws the wallpaper using [FLAG_SHOW_WALLPAPER](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SHOW_WALLPAPER). It temporarily covers the app underneath. Turn matching off to return to your saved photo or wallpaper colors. Matching is off by default. On Android 13, live wallpapers can also receive touches on the panel while matching is on. Side Tab disables this on Android 14 and newer.
+**Keep current app visible** is on by default. Tap the right-edge handle to open a near-black card over the current app. Folder navigation, pickers and Notifications use the same overlay window. Back or a tap outside the main card closes it. The underlying activity can remain resumed. Apps that restrict overlays or pause when they lose input focus may behave differently. Selecting an app shortcut deliberately switches apps.
+
+Turn **Keep current app visible** off for the full-screen backdrop. **Open shortcuts** in setup and the exported automation activities also use this full-screen layout. The background fills the window with soft navy and burgundy shading, while the card stays clear of the system bars and display cutout. This mode covers the current app and can pause it. The running-tab notification opens the floating card.
+
+**Match phone wallpaper** tints the floating card with your home wallpaper colors. In full-screen mode it displays one continuous wallpaper across the screen, with a darker layer behind the controls. Android determines the crop for the display and orientation using [FLAG_SHOW_WALLPAPER](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SHOW_WALLPAPER). Turn matching off to return to your saved photo or the dark default. Matching is off by default. On Android 13, live wallpapers can receive panel touches in full-screen matching mode. Side Tab disables this on Android 14 and newer.
 
 **Choose background** opens Android's image-only photo picker. The app requests no storage or broad media-reading permission. It decodes the selected image off the UI thread, scales it to at most 1024 pixels on its longest side, and stores only that scaled copy in app-private, non-backed-up storage. The original image and its URI are not retained. Saving a photo switches off matching. Cancelling or selecting an unreadable image keeps the previous background and matching preference.
 
-**Remove background** deletes the private copy. With matching off and no image selected, cards use a dark tint derived from `WallpaperManager.getWallpaperColors()`, updating when wallpaper colors change. Devices without wallpaper colors use the solid dark fallback. The app never reads system wallpaper image files. **Solid dark cards** and **Monochrome** override the image/color styling without deleting the selection.
+**Remove background** deletes the private copy. With matching off and no image selected, the near-black card keeps a faint tint derived from `WallpaperManager.getWallpaperColors()`, updating when wallpaper colors change. When colors are unavailable the card stays neutral. The app never reads system wallpaper image files. **Solid dark cards** and **Monochrome** override the image/color styling without deleting the selection.
 
 Overlay access enables the floating handle. Notification access lets the card read, retain and dismiss ordinary app alerts. Usage Access supplies recent apps and clears retained counts when apps open. The optional Accessibility service supplies a lock-screen handle; it cannot read screen content, take screenshots, filter keys or perform gestures.
 
@@ -47,7 +51,7 @@ Enable **Recent apps access** in setup. The panel shows up to four distinct laun
 
 ## Settings backup
 
-Choose **Back up settings** in setup to save a JSON file through Android Files. It includes the three folders, their names, icons, ordered app choices, folder order, four Favorites, appearance switches and handle position. The file is unencrypted and can reveal which apps you use. Store it privately.
+Choose **Back up settings** in setup to save a JSON file through Android Files. It includes the three folders, their names, icons, ordered app choices, folder order, four Favorites, appearance switches and handle position. The file is unencrypted and can reveal which apps you use. Store it privately. This release writes backup format 2 and also reads format 1. Older backups default to keeping the current app visible.
 
 Choose **Restore settings**, select a trusted backup and confirm replacement. Side Tab validates the format, version and values before offering to restore. Apps missing on the new device stay in the saved choices until installed. Background photos, notification data, recent history, permissions, service activation and automation scripts are excluded. Re-select a photo and grant permissions separately on a new device. Restoring leaves any existing private photo on the device.
 
@@ -62,15 +66,16 @@ Use disposable emulators only. The runner clears app data and installs a test-on
 ./checks/fixtures/build.sh
 ./tests/run.sh
 ./tools/lint.sh
-python3 checks/run.py --serial emulator-5580
-python3 checks/run.py --serial emulator-5582
-python3 checks/run.py --serial emulator-5580 --landscape --only SnoozeLayoutCheck NotificationPreviewCheck NavigationCheck WallpaperCheck PhotoPickerFlowCheck FolderIconCheck SettingsBackupCheck RecentFlowCheck InlineSnoozeCheck CustomSnoozeCheck
-python3 checks/run.py --serial emulator-5582 --landscape --only SnoozeLayoutCheck NotificationPreviewCheck NavigationCheck WallpaperCheck PhotoPickerFlowCheck FolderIconCheck SettingsBackupCheck RecentFlowCheck InlineSnoozeCheck CustomSnoozeCheck
+for serial in emulator-5580 emulator-5582; do
+  python3 checks/run.py --serial "$serial"
+  python3 checks/run.py --serial "$serial" --portrait --only ForegroundAppCheck WallpaperCheck NavigationCheck PhotoPickerFlowCheck DragOrderCheck NotificationPreviewCheck SnoozeLayoutCheck
+  python3 checks/run.py --serial "$serial" --landscape --only ForegroundAppCheck SnoozeLayoutCheck NotificationPreviewCheck NavigationCheck WallpaperCheck PhotoPickerFlowCheck FolderIconCheck SettingsBackupCheck RecentFlowCheck InlineSnoozeCheck CustomSnoozeCheck DragOrderCheck
+done
 ```
 
-The full suite has ten JVM test programs and 24 instrumentation entries. The runner resets permissions/state per entry and rebinds the listener after instrumentation restarts the process. Checks cover real notification capture/retention/snoozing, capacity overflow, navigation, native drag, accessibility actions, layout, style overrides, real photo-picker cancellation/selection and background persistence across process restart after deleting the original image. They also cover system wallpaper rendering and changes, folder icons, settings backup and restore, and actual recent-app launches with Usage Access off and on.
+The full suite has ten JVM test programs and 25 instrumentation entries. The runner resets permissions/state per entry and rebinds the listener after instrumentation restarts the process. Checks cover real notification capture/retention/snoozing, capacity overflow, navigation, native drag, accessibility actions, layout, style overrides, real photo-picker cancellation/selection and background persistence across process restart after deleting the original image. The foreground check verifies that the same app remains visible and resumed while navigating the floating card. Checks also cover full-screen default styling, system wallpaper changes and alignment across the card edge, folder icons, settings backup and restore, and actual recent-app launches with Usage Access off and on.
 
-Results are written to ignored `checks/build/results/`; lint reports go to `build/reports/lint/`. Lint treats warnings as errors. The narrow exceptions are documented uses of SDK 36, user-enabled Usage Access, third-party icon resource lookup, and a GestureDetector that already calls `performClick`. The SDK-only photo picker uses the native Activity result callbacks; their deprecation is suppressed locally instead of adding AndroidX solely for that wrapper. Drawable's required deprecated `getOpacity` override is also localized.
+Results are written to ignored `checks/build/results/`; lint reports go to `build/reports/lint/`. Lint treats warnings as errors. The narrow exceptions are documented uses of SDK 36, user-enabled Usage Access, third-party icon resource lookup, and a GestureDetector that already calls `performClick`. The SDK-only photo picker uses the native Activity result callbacks; their deprecation is suppressed locally instead of adding AndroidX solely for that wrapper. Only Android 13 and 14 use the legacy edge-to-edge window setting. Drawable's required deprecated `getOpacity` override is also localized.
 
 Emulator checks do not certify physical-device power policies, the owner's production certificate, real MacroDroid scripts or hardware-button triggers. The AINOTE 2 project is maintained separately.
 

@@ -18,5 +18,9 @@ public final class UnlockShortcutsActivity extends Activity {
    @Override public void onDismissError(){Toast.makeText(UnlockShortcutsActivity.this,"Unlock your phone to open shortcuts",Toast.LENGTH_SHORT).show();finish();}
   });
  }
- void open(){if(opened||isFinishing()||isDestroyed())return;opened=true;startActivity(new Intent(this,ShortcutMenuActivity.class));finish();}
+ void open(){if(opened||isFinishing()||isDestroyed())return;opened=true;
+  EdgeTabService service=EdgeTabService.running.get();
+  if(service!=null&&!getSystemService(KeyguardManager.class).isKeyguardLocked())service.openShortcuts();
+  else if(!getSystemService(KeyguardManager.class).isKeyguardLocked())startActivity(new Intent(this,ShortcutMenuActivity.class));
+  finish();}
 }
