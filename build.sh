@@ -3,6 +3,7 @@ set -euo pipefail
 cd -- "${0:A:h}"
 SIDE_TAB_ROOT="$PWD"
 source "$SIDE_TAB_ROOT/tools/env.sh"
+rm -rf build/classes build/dex
 mkdir -p build/classes build/dex build/generated
 rm -f build/resources.zip
 "$BT/aapt2" compile --dir app/res -o build/resources.zip

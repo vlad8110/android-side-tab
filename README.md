@@ -3,9 +3,8 @@
 A personal Android edge panel with editable app cards, recent apps and notification management. Requires Android 13 or newer.
 
 - Renamable Social, Dev tools and Settings cards, using their first available app as the group icon (a folder when empty).
-- Five Favorites above five Recent Apps; Notifications stays at the far right.
-- A fourth editable Folder immediately before Notifications. It starts empty, can be renamed, and uses its first app as its icon once populated.
-- Fixed-size five-column cards, smaller icons, single-line truncated names and Back navigation.
+- Four Favorites above four Recent Apps; Notifications stays at the far right.
+- Compact fixed-size four-column cards, smaller icons, single-line truncated names and Back navigation.
 - Empty group slots show +; app selection stays inside the same panel.
 - Notification previews and retained counts, with swipe dismissal and inline snoozing.
 - A draggable edge handle, recent-app shortcuts and an optional lock-screen tab.
@@ -51,7 +50,6 @@ Use MacroDroid's Launch Activity action with package `dev.vlad.socialmenu` and o
 | Dev tools | `dev.vlad.socialmenu.DevMenuActivity` |
 | Settings | `dev.vlad.socialmenu.SettingsMenuActivity` |
 | Notifications | `dev.vlad.socialmenu.NotificationsMenuActivity` |
-| Extra folder | `dev.vlad.socialmenu.ExtraMenuActivity` |
 
 MacroDroid configures the trigger (hold, double press or another supported action). The APK does not itself intercept hardware keys.
 
@@ -70,3 +68,5 @@ Passed nine JVM checks plus emulator navigation in portrait and landscape, same-
 Hardware button triggers still require MacroDroid configuration on each device. Icon rendering preserves the existing monochrome/Lawnicons styling; private per-app overrides made inside a third-party launcher may not be exposed by Android. Physical device policies can differ from the Android 15 emulator.
 
 Version 2.1 replaces the unused fourth top-row spacer with an independent editable Folder. Add apps with +, rename the title, and use Back to return; Social, Dev tools, Settings and Favorites retain their existing preference keys.
+
+Version 2.2 uses four icons per row, four Favorites and four Recent Apps, and removes the extra Folder and main Side Tab heading. Cards are capped at 360 × 400 dp and retain shared dimensions, Back and outside-tap dismissal. The fifth favorite slot and removed folder preferences remain stored for recovery; they are not displayed or deleted.
