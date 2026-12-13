@@ -72,3 +72,5 @@ Version 2.1 replaces the unused fourth top-row spacer with an independent editab
 Version 2.2 uses four icons per row, four Favorites and four Recent Apps, and removes the extra Folder and main Side Tab heading. Cards are capped at 360 × 400 dp and retain shared dimensions, Back and outside-tap dismissal. The fifth favorite slot and removed folder preferences remain stored for recovery; they are not displayed or deleted.
 
 Version 2.3 applies the approved smoked-glass design: wallpaper under a translucent charcoal tint, a finer slate border, soft icon surfaces, muted section headings, and a red notification badge. Four-column navigation, compact dimensions, stored app choices and notification handling remain unchanged. Empty slots add apps; the group header's edit control renames the group and becomes the remove target while dragging an app.
+
+Version 2.4 darkens only the wallpaper surface with a 90% black overlay. App icon rendering, bright text, badges and navigation remain unchanged.
