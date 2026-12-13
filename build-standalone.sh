@@ -6,7 +6,7 @@ source "$SIDE_TAB_ROOT/tools/env.sh"
 mkdir -p release
 python3 - <<'PY'
 import xml.etree.ElementTree as E
-A='{http://schemas.android.com/apk/res/android}';E.register_namespace('android',A);tree=E.parse('app/AndroidManifest.xml');root=tree.getroot();root.set(A+'versionCode','8');root.set(A+'versionName','2.2-android')
+A='{http://schemas.android.com/apk/res/android}';E.register_namespace('android',A);tree=E.parse('app/AndroidManifest.xml');root=tree.getroot();root.set(A+'versionCode','9');root.set(A+'versionName','2.3-android')
 E.SubElement(root,'uses-permission',{A+'name':'android.permission.POST_NOTIFICATIONS'})
 E.SubElement(root,'supports-screens',{A+'smallScreens':'true',A+'normalScreens':'true',A+'largeScreens':'true',A+'xlargeScreens':'true',A+'anyDensity':'true'})
 app=root.find('application');app.set(A+'label','Side Tab');app.set(A+'theme','@style/TabletPopupTheme');app.set(A+'debuggable','false');app.set(A+'icon','@mipmap/side_tab_launcher');app.set(A+'roundIcon','@mipmap/side_tab_launcher');app.set(A+'resizeableActivity','true')
