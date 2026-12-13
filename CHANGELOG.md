@@ -1,5 +1,11 @@
 # Release notes
 
+## 2.11-android — code 17
+
+- With the tab running and **Keep current app visible** on, existing MacroDroid button mappings open their assigned folder or Notifications in the same floating window as the edge tab. Back returns to the floating main card.
+- Add optional MacroDroid broadcasts to open a folder, Notifications or the main card without briefly pausing the current activity. They require MacroDroid's signature permission and an unlocked device. See [button mappings](README.md#button-mappings-and-navigation).
+- Keep the full-screen setup preview and the Launch Activity fallback when the tab is stopped or floating mode is off. No new permission is requested.
+
 ## 2.10-android — code 16
 
 - Enable Keep current app visible by default. The edge tab opens a compact overlay that keeps the existing app on screen. Folder editing, app picking and Notifications stay in the overlay.

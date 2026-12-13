@@ -11,6 +11,7 @@ import java.util.*;
 
 /** Full-screen preview and exported automation entry points. */
 public class MenuActivity extends Activity implements MenuPanel.Host {
+ private static final String PREVIEW="dev.vlad.socialmenu.PREVIEW";
  static final Set<MenuActivity> visibleCards=Collections.newSetFromMap(new IdentityHashMap<>());
  static WeakReference<MenuActivity> activeMenu=new WeakReference<>(null);
  private MenuPanel panel;
@@ -23,12 +24,24 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
  }
  @Override public void onCreate(Bundle state){
   super.onCreate(state);
+  // Preserve the existing Launch Activity components without keeping an Activity
+  // in front of the user's app. Navigation inside setup's preview stays full-screen.
+  if(state==null && isButtonEntry() && !PREVIEW.equals(getIntent().getAction())
+      && EdgeTabService.openButton(getClass())){
+   finish();
+   return;
+  }
   claimMenu();
   configureWindow();
   panel=MenuPanel.create(this,getClass());
   panel.restore(state);
   getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
       android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,panel::handleBack);
+ }
+ private boolean isButtonEntry(){
+  Class<?> screen=getClass();
+  return screen==MenuActivity.class || screen==DevMenuActivity.class
+      || screen==SettingsMenuActivity.class || screen==NotificationsMenuActivity.class;
  }
  @Override protected void onStart(){
   super.onStart();visibleCards.add(this);EdgeTabService.cardsChanged();
@@ -48,12 +61,12 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
   visibleCards.remove(this);EdgeTabService.cardsChanged();super.onStop();
  }
  @Override protected void onDestroy(){
-  panel.dispose();
+  if(panel!=null)panel.dispose();
   if(activeMenu.get()==this)activeMenu.clear();
   super.onDestroy();
  }
  @Override public void navigate(Class<?> target){
-  startActivity(new Intent(this,target));
+  startActivity(new Intent(this,target).setAction(PREVIEW));
   finish();
  }
  @Override public void closePanel(){finish();}

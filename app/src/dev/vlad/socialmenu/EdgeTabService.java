@@ -9,8 +9,22 @@ import android.view.*;
 public final class EdgeTabService extends Service {
  static java.lang.ref.WeakReference<EdgeTabService> running=new java.lang.ref.WeakReference<>(null);
  private FloatingPanel floating;
+ private final ButtonReceiver buttons=new ButtonReceiver();
  static boolean keepAppVisible(Context context){
   return context.getSharedPreferences("appearance",0).getBoolean("keep-app-visible",true);
+ }
+ static boolean openButton(Class<?> screen){
+  EdgeTabService service=running.get();
+  if(service==null || service.handle==null || !keepAppVisible(service)
+      || !Settings.canDrawOverlays(service) || !MenuActivity.visibleCards.isEmpty()
+      || service.getSystemService(KeyguardManager.class).isKeyguardLocked()
+      || !service.getSystemService(PowerManager.class).isInteractive())return false;
+  if(service.floating!=null && service.floating.isShowing()){
+   service.floating.navigate(screen);
+  }else{
+   service.showFloating(screen,null);
+  }
+  return service.floating!=null && service.floating.isShowing();
  }
  void openShortcuts(){
   if(getSystemService(KeyguardManager.class).isKeyguardLocked()){
@@ -53,6 +67,7 @@ public final class EdgeTabService extends Service {
  protected void dump(java.io.FileDescriptor fd,java.io.PrintWriter out,String[] args){out.println("enabled="+getSharedPreferences("edge-tab",0).getBoolean("enabled",false)+" locked="+((KeyguardManager)getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked()+" awake="+((PowerManager)getSystemService(POWER_SERVICE)).isInteractive()+" temporaryHidden="+temporarilyHidden+" cards="+MenuActivity.visibleCards.size()+" accessibilityOverlay="+lockscreenOverlay+" handle="+(handle==null?"none":handle.getVisibility()));}
  public IBinder onBind(Intent i){return null;}
  public void onCreate(){super.onCreate();RecentApps.refresh(this,null);WallpaperSource.request(this,false);running=new java.lang.ref.WeakReference<>(this);manager=(WindowManager)getSystemService(WINDOW_SERVICE);NotificationManager notifications=getSystemService(NotificationManager.class);notifications.createNotificationChannel(new NotificationChannel("edge-tab","Shortcut edge tab",NotificationManager.IMPORTANCE_LOW));PendingIntent open=PendingIntent.getService(this,0,new Intent(this,EdgeTabService.class).setAction("open-card"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,EdgeTabService.class).setAction("stop"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);Notification n=new Notification.Builder(this,"edge-tab").setSmallIcon(android.R.drawable.ic_menu_more).setContentTitle("Shortcut tab is on").setContentText("Tap the right edge for your shortcuts").setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null,"Hide tab",stop).build()).build();startForeground(81,n);
+  buttons.register(this);
   IntentFilter filter=new IntentFilter();filter.addAction(Intent.ACTION_SCREEN_OFF);filter.addAction(Intent.ACTION_SCREEN_ON);filter.addAction(Intent.ACTION_USER_PRESENT);registerReceiver(state,filter,Context.RECEIVER_NOT_EXPORTED);registered=true;
  }
  public int onStartCommand(Intent intent,int flags,int id){if(intent!=null&&"stop".equals(intent.getAction())){getSharedPreferences("edge-tab",0).edit().putBoolean("enabled",false).apply();stopSelf();return START_NOT_STICKY;}if(!Settings.canDrawOverlays(this)){stopSelf();return START_NOT_STICKY;}getSharedPreferences("edge-tab",0).edit().putBoolean("enabled",true).apply();if(handle==null)attach();else if(intent!=null&&"raise".equals(intent.getAction())){manager.removeViewImmediate(handle);manager.addView(handle,layout);}if(intent!=null&&"hide-temporarily".equals(intent.getAction())){temporarilyHidden=true;handler.removeCallbacks(resume);handler.postDelayed(resume,1800);}if(intent!=null&&"open-card".equals(intent.getAction()))showFloating(ShortcutMenuActivity.class,null);refreshVisibility();return START_STICKY;}
@@ -69,5 +84,5 @@ public final class EdgeTabService extends Service {
   }
   refreshPosition();}
  void refreshPosition(){if(handle!=null){limits();layout.y=EdgePosition.y(getSharedPreferences("edge-tab",0).getFloat("position",.5f),minY,maxY);manager.updateViewLayout(handle,layout);updateVisibility();}}
- public void onDestroy(){dismissFloating();if(running.get()==this)running.clear();handler.removeCallbacksAndMessages(null);if(registered)unregisterReceiver(state);if(handle!=null){manager.removeView(handle);handle=null;}super.onDestroy();}
+ public void onDestroy(){dismissFloating();if(running.get()==this)running.clear();handler.removeCallbacksAndMessages(null);if(registered){unregisterReceiver(state);unregisterReceiver(buttons);}if(handle!=null){manager.removeView(handle);handle=null;}super.onDestroy();}
 }

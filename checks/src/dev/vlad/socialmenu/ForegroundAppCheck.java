@@ -26,7 +26,7 @@ public final class ForegroundAppCheck extends Instrumentation {
     String resumed() throws IOException {
         for(String line:shell("dumpsys activity activities").split("\n"))
             if(line.contains("topResumedActivity=ActivityRecord{"))return line.trim();
-        throw new AssertionError("No resumed app");
+        return ""; // No top activity during some task transitions.
     }
     void await(BooleanSupplier condition,String why){
         long end=SystemClock.elapsedRealtime()+5000;
@@ -68,6 +68,62 @@ public final class ForegroundAppCheck extends Instrumentation {
             if(button!=null&&button.isShown())return button;
         }
         return null;
+    }
+    boolean floatingTitle(String title){
+        View view=panel();
+        if(view==null||!view.hasWindowFocus())return false;
+        WindowManager.LayoutParams window=(WindowManager.LayoutParams)view.getRootView().getLayoutParams();
+        if(window.type!=WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)return false;
+        java.util.ArrayList<View> matches=new java.util.ArrayList<>();
+        view.findViewsWithText(matches,title,View.FIND_VIEWS_WITH_TEXT);
+        return !matches.isEmpty() && find(view,"Back")!=null;
+    }
+    void broadcastButtons(String original,int color)throws IOException{
+        // A caller without MacroDroid's signature permission cannot force an overlay.
+        shell("am broadcast -a dev.vlad.socialmenu.OPEN_SOCIAL -p dev.vlad.socialmenu");
+        waitForIdleSync();
+        runOnMainSync(()->{if(panel()!=null)throw new AssertionError("Untrusted broadcast opened panel");});
+        String relay="am broadcast -f 0x20 -n com.arlosoft.macrodroid/.ButtonSender -a dev.vlad.socialmenu.OPEN_";
+        String[] actions={"SOCIAL","DEV","SETTINGS","NOTIFICATIONS"};
+        String[] titles={"Social & dating","Dev tools","Settings","Notifications"};
+        for(int i=0;i<actions.length;i++){
+            String title=titles[i];
+            shell(relay+actions[i]);
+            await(()->floatingTitle(title),"Direct button must open "+title);
+            verify(original,color);
+        }
+        shell(relay+"SHORTCUTS");
+        await(()->find(panel(),"Open Notifications")!=null,"Direct button opens main card");
+        verify(original,color);
+        shell("input keyevent KEYCODE_BACK");
+        await(()->panel()==null,"Direct button panel closes");
+        verify(original,color);
+    }
+    void activityButtons(String original)throws IOException{
+        String[] names={"MenuActivity","DevMenuActivity","SettingsMenuActivity","NotificationsMenuActivity"};
+        String[] titles={"Social & dating","Dev tools","Settings","Notifications"};
+        for(int i=0;i<names.length;i++){
+            String title=titles[i];
+            shell("am start -a android.intent.action.MAIN -f 0x10000000 -n dev.vlad.socialmenu/."+names[i]);
+            await(()->floatingTitle(title),"Button must open floating "+title);
+            // Launch Activity can briefly pause the app. It must resume behind the card.
+            long end=SystemClock.elapsedRealtime()+3000;
+            while(!original.equals(resumed()) && SystemClock.elapsedRealtime()<end)SystemClock.sleep(50);
+            if(!original.equals(resumed()))throw new AssertionError("Button took over the screen");
+        }
+        click("Back");
+        await(()->find(panel(),"Open Notifications")!=null,"Button Back returns to floating hub");
+        shell("input keyevent KEYCODE_BACK");
+        await(()->panel()==null,"Button panel closes");
+        Context c=getTargetContext();
+        c.getSharedPreferences("appearance",0).edit().putBoolean("keep-app-visible",false).commit();
+        shell("am start -W -a android.intent.action.MAIN -n dev.vlad.socialmenu/.MenuActivity");
+        await(()->MenuActivity.activeMenu.get()!=null && MenuActivity.activeMenu.get().hasWindowFocus(),
+            "Full-screen button must honor the floating mode opt-out");
+        if(!resumed().contains("dev.vlad.socialmenu/.MenuActivity"))throw new AssertionError("Full-screen fallback");
+        runOnMainSync(()->MenuActivity.activeMenu.get().finish());
+        await(()->MenuActivity.visibleCards.isEmpty(),"Full-screen button dismissed");
+        c.getSharedPreferences("appearance",0).edit().putBoolean("keep-app-visible",true).commit();
     }
     int appPixel(){
         Bitmap screen=getUiAutomation().takeScreenshot();
@@ -126,6 +182,8 @@ public final class ForegroundAppCheck extends Instrumentation {
                 verify(original,color);
                 await(()->EdgeTabService.running.get().handle.isShown(),"Handle returns after dismissal");
             }
+            broadcastButtons(original,color);
+            activityButtons(original);
             c.getSharedPreferences("favorite-apps",0).edit().putString("slot-0","com.android.settings").commit();
             runOnMainSync(()->EdgeTabService.running.get().handle.performClick());
             click("Favorite 1: Settings");
@@ -133,7 +191,7 @@ public final class ForegroundAppCheck extends Instrumentation {
             long deadline=SystemClock.elapsedRealtime()+5000;
             while(!resumed().contains("com.android.settings") && SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(80);
             if(!resumed().contains("com.android.settings"))throw new AssertionError("Favorite did not launch");
-            out.putString("stream","PASS foreground activity identity, visibility, folders, notifications, Back and outside tap");status=-1;
+            out.putString("stream","PASS foreground identity, visibility, Back, outside tap, activity buttons, direct buttons and full-screen opt-out");status=-1;
         }catch(Throwable e){out.putString("stream","FAILED "+android.util.Log.getStackTraceString(e));}
         finally{c.stopService(service);}
         finish(status,out);

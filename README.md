@@ -1,6 +1,6 @@
 # Android Side Tab
 
-A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.10-android (code 16)**.
+A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.11-android (code 17)**.
 
 - Four-column Social, Dev tools and Settings groups, with editable names, icons and membership.
 - Four Favorites above four Recent Apps. Notifications stays at the far right.
@@ -27,7 +27,7 @@ Signing is unchanged: builds use the configured keystore, or the existing ignore
 
 **Keep current app visible** is on by default. Tap the right-edge handle to open a near-black card over the current app. Folder navigation, pickers and Notifications use the same overlay window. Back or a tap outside the main card closes it. The underlying activity can remain resumed. Apps that restrict overlays or pause when they lose input focus may behave differently. Selecting an app shortcut deliberately switches apps.
 
-Turn **Keep current app visible** off for the full-screen backdrop. **Open shortcuts** in setup and the exported automation activities also use this full-screen layout. The background fills the window with soft navy and burgundy shading, while the card stays clear of the system bars and display cutout. This mode covers the current app and can pause it. The running-tab notification opens the floating card.
+Turn **Keep current app visible** off for the full-screen backdrop. **Open shortcuts** in setup always previews this layout. The background fills the window with soft navy and burgundy shading, while the card stays clear of the system bars and display cutout. This mode covers the current app and can pause it. The running-tab notification opens the floating card.
 
 **Match phone wallpaper** tints the floating card with your home wallpaper colors. In full-screen mode it displays one continuous wallpaper across the screen, with a darker layer behind the controls. Android determines the crop for the display and orientation using [FLAG_SHOW_WALLPAPER](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SHOW_WALLPAPER). Turn matching off to return to your saved photo or the dark default. Matching is off by default. On Android 13, live wallpapers can receive panel touches in full-screen matching mode. Side Tab disables this on Android 14 and newer.
 
@@ -81,14 +81,19 @@ Emulator checks do not certify physical-device power policies, the owner's produ
 
 ## Button mappings and navigation
 
-Configure MacroDroid's Launch Activity action with package `dev.vlad.socialmenu`:
+Start the side tab and turn on **Keep current app visible**. Existing MacroDroid **Launch Activity** mappings now open the same floating card as the edge tab, at the selected folder or Notifications. Android can still briefly pause the current app while the activity hands off to the overlay. The activity uses the full-screen layout if the tab is stopped, overlay access is missing, floating mode is off, or the full-screen preview is open.
 
-| Card | Activity |
-| --- | --- |
-| Social | `dev.vlad.socialmenu.MenuActivity` |
-| Dev tools | `dev.vlad.socialmenu.DevMenuActivity` |
-| Settings | `dev.vlad.socialmenu.SettingsMenuActivity` |
-| Notifications | `dev.vlad.socialmenu.NotificationsMenuActivity` |
+To avoid launching any activity, use **Send Intent** with target **Broadcast**, package `dev.vlad.socialmenu`, the action below and no class or extras. Keep your existing button trigger. This option only works with the tab running, the phone unlocked and floating mode active. Android requires the sender to hold MacroDroid's own signature permission. If your version doesn't supply that permission, use Launch Activity.
+
+| Card | Launch Activity component | Send Intent action |
+| --- | --- | --- |
+| Main card | Use the edge tab | `dev.vlad.socialmenu.OPEN_SHORTCUTS` |
+| Social | `dev.vlad.socialmenu.MenuActivity` | `dev.vlad.socialmenu.OPEN_SOCIAL` |
+| Dev tools | `dev.vlad.socialmenu.DevMenuActivity` | `dev.vlad.socialmenu.OPEN_DEV` |
+| Settings | `dev.vlad.socialmenu.SettingsMenuActivity` | `dev.vlad.socialmenu.OPEN_SETTINGS` |
+| Notifications | `dev.vlad.socialmenu.NotificationsMenuActivity` | `dev.vlad.socialmenu.OPEN_NOTIFICATIONS` |
+
+The foreground instrumentation check exercises both mappings with a disposable MacroDroid fixture, including repeated button presses, rejection of a sender without the permission, and the full-screen opt-out.
 
 Renaming a group preserves its component and stored membership. MacroDroid owns the hold/double-press trigger; the APK does not intercept hardware keys. Back returns from groups/history/notifications to the main panel, cancels app picking, or steps out of snooze editing. Back on the main panel and outside taps close the panel. Launching an app closes the cards.
 

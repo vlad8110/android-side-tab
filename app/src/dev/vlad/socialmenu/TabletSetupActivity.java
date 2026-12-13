@@ -95,7 +95,7 @@ public final class TabletSetupActivity extends Activity {
   floating.setChecked(EdgeTabService.keepAppVisible(this));
   floating.setOnCheckedChangeListener((button,checked)->getSharedPreferences("appearance",0).edit().putBoolean("keep-app-visible",checked).apply());
   content.addView(floating,new LinearLayout.LayoutParams(-1,dp(52)));
-  content.addView(text("The edge tab floats over your current app. Turn off to open the full-screen backdrop, which can pause the app behind it.",13,0xffb9c6cc));
+  content.addView(text("While the tab is running, the edge and button shortcuts float over your app. Turn off for the full-screen backdrop. Button shortcuts that launch an activity can briefly pause your app.",13,0xffb9c6cc));
   Switch match=new Switch(this);match.setText(R.string.match_phone_wallpaper);match.setTextColor(Color.WHITE);
   match.setChecked(WallpaperSource.matchSelected(this));
   match.setOnCheckedChangeListener((button,checked)->WallpaperSource.setMatch(this,checked));
