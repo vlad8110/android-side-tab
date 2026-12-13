@@ -1,5 +1,11 @@
 # Release notes
 
+## 2.12-android — code 18
+
+- Turning on **Match phone wallpaper** turns off **Solid dark cards**, and vice versa. Both can be off to show the saved photo or dark default.
+- Saving a new photo switches off both modes. Cancelling or choosing an unreadable image leaves settings unchanged. Monochrome still takes precedence.
+- Preserve the visible solid dark style when older settings or backups have both modes on. Switching modes keeps the saved image.
+
 ## 2.11-android — code 17
 
 - With the tab running and **Keep current app visible** on, existing MacroDroid button mappings open their assigned folder or Notifications in the same floating window as the edge tab. Back returns to the floating main card.

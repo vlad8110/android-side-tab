@@ -160,7 +160,7 @@ public final class ForegroundAppCheck extends Instrumentation {
             String original=resumed();
             if(!original.contains(APP))throw new AssertionError(original);
             for(boolean match:new boolean[]{false,true}){
-                WallpaperSource.setMatch(c,match);
+                WallpaperSource.setMode(c,match?WallpaperSource.Mode.MATCH:WallpaperSource.Mode.PHOTO_OR_DEFAULT);
                 runOnMainSync(()->EdgeTabService.running.get().handle.performClick());
                 await(()->panel()!=null&&panel().hasWindowFocus(),"Edge must open panel");verify(original,color);
                 click("Open Social & dating");verify(original,color);

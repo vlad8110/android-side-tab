@@ -97,15 +97,28 @@ public final class TabletSetupActivity extends Activity {
   content.addView(floating,new LinearLayout.LayoutParams(-1,dp(52)));
   content.addView(text("While the tab is running, the edge and button shortcuts float over your app. Turn off for the full-screen backdrop. Button shortcuts that launch an activity can briefly pause your app.",13,0xffb9c6cc));
   Switch match=new Switch(this);match.setText(R.string.match_phone_wallpaper);match.setTextColor(Color.WHITE);
-  match.setChecked(WallpaperSource.matchSelected(this));
-  match.setOnCheckedChangeListener((button,checked)->WallpaperSource.setMatch(this,checked));
+  Switch solid=new Switch(this);solid.setText(R.string.solid_dark_cards);solid.setTextColor(Color.WHITE);
+  WallpaperSource.Mode mode=WallpaperSource.mode(this);
+  match.setChecked(mode==WallpaperSource.Mode.MATCH);
+  solid.setChecked(mode==WallpaperSource.Mode.SOLID);
+  CompoundButton.OnCheckedChangeListener select=(button,checked)->{
+   if(checked){
+    WallpaperSource.setMode(this,button==match?WallpaperSource.Mode.MATCH:WallpaperSource.Mode.SOLID);
+    (button==match?solid:match).setChecked(false);
+   }else if(!match.isChecked()&&!solid.isChecked()){
+    WallpaperSource.setMode(this,WallpaperSource.Mode.PHOTO_OR_DEFAULT);
+   }
+  };
+  match.setOnCheckedChangeListener(select);
+  solid.setOnCheckedChangeListener(select);
   content.addView(match,new LinearLayout.LayoutParams(-1,dp(52)));
-  content.addView(text("Floating cards use wallpaper colors. Full-screen cards show the home wallpaper with Android’s crop. Turn off for your saved photo or the near-black default. Solid dark cards and Monochrome override both.",13,0xffb9c6cc));
+  content.addView(solid,new LinearLayout.LayoutParams(-1,dp(52)));
+  content.addView(text("Turning either switch on turns the other off. Leave both off for your saved photo or the dark default. Matching uses wallpaper colors on floating cards and the home wallpaper in full screen.",13,0xffb9c6cc));
   if(Build.VERSION.SDK_INT<34)content.addView(text("On Android 13, live wallpapers can receive touches on the panel while matching is on.",13,0xffb9c6cc));
-  action(content,"Choose background","Save a private photo and turn off wallpaper matching. No storage permission is needed.",this::chooseBackground);
-  action(content,"Remove background",WallpaperSource.hasImage(this)?"Delete the saved photo. With matching off, the near-black default returns.":"No photo saved.",()->WallpaperSource.remove(this,()->{if(!isDestroyed())showSetup();}));
-  Switch solid=new Switch(this);solid.setText(R.string.solid_dark_cards);solid.setTextColor(Color.WHITE);solid.setChecked(getSharedPreferences("appearance",0).getBoolean("solid-dark",false));solid.setOnCheckedChangeListener((button,checked)->getSharedPreferences("appearance",0).edit().putBoolean("solid-dark",checked).apply());content.addView(solid,new LinearLayout.LayoutParams(-1,dp(52)));
+  action(content,"Choose background","Saving a private photo turns both switches off. No storage permission is needed.",this::chooseBackground);
+  action(content,"Remove background",WallpaperSource.hasImage(this)?"Delete the saved photo. With both switches off, the dark default returns.":"No photo saved.",()->WallpaperSource.remove(this,()->{if(!isDestroyed())showSetup();}));
   Switch mono=new Switch(this);mono.setText(R.string.monochrome);mono.setTextColor(Color.WHITE);mono.setChecked(TabletAppearance.monochrome(this));mono.setOnCheckedChangeListener((button,checked)->{getSharedPreferences("appearance",0).edit().putBoolean("monochrome",checked).apply();showSetup();});content.addView(mono,new LinearLayout.LayoutParams(-1,dp(52)));
+  if(mono.isChecked())content.addView(text("Monochrome hides the card background. Turn it off to see your selection.",13,0xffb9c6cc));
   content.addView(text("Settings backup",18,Color.WHITE));
   content.addView(text("Save folders, icons, app choices, Favorites, appearance and tab position. The file is readable and contains app names. Photos, alerts, recent history and permissions stay on this device.",13,0xffb9c6cc));
   action(content,"Back up settings","",()->settingsFile(BACKUP));

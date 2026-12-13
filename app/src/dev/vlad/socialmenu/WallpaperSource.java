@@ -3,6 +3,7 @@ package dev.vlad.socialmenu;
 import android.app.WallpaperColors;
 import android.app.WallpaperManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.*;
 import android.net.Uri;
 import android.os.Handler;
@@ -27,9 +28,24 @@ final class WallpaperSource {
  static boolean hasImage(Context context){return image(context).getBaseFile().isFile();}
  static Bitmap current(){return cached;}
  static int color(){return tint;}
- static boolean solidDark(Context context){return TabletAppearance.monochrome(context)||context.getSharedPreferences("appearance",0).getBoolean("solid-dark",false);}
- static boolean matchSelected(Context context){return context.getSharedPreferences("appearance",0).getBoolean("match-wallpaper",false);}
- static void setMatch(Context context,boolean match){context.getSharedPreferences("appearance",0).edit().putBoolean("match-wallpaper",match).apply();}
+ enum Mode { PHOTO_OR_DEFAULT, MATCH, SOLID }
+
+ static Mode mode(Context context){
+  SharedPreferences prefs=context.getSharedPreferences("appearance",0);
+  boolean match=prefs.getBoolean("match-wallpaper",false);
+  if(prefs.getBoolean("solid-dark",false)){
+   // Older builds allowed both. Solid dark was the visible style.
+   if(match)prefs.edit().putBoolean("match-wallpaper",false).apply();
+   return Mode.SOLID;
+  }
+  return match?Mode.MATCH:Mode.PHOTO_OR_DEFAULT;
+ }
+
+ static void setMode(Context context,Mode mode){
+  context.getSharedPreferences("appearance",0).edit()
+      .putBoolean("match-wallpaper",mode==Mode.MATCH)
+      .putBoolean("solid-dark",mode==Mode.SOLID).apply();
+ }
  static boolean supported(Context context){
   try{return WallpaperManager.getInstance(context).isWallpaperSupported();}catch(RuntimeException ignored){return false;}
  }
@@ -60,7 +76,7 @@ final class WallpaperSource {
      decoder.setTargetSize(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)));decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
     });
     stream=file.startWrite();if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,stream))throw new IOException("Image encoding failed");file.finishWrite(stream);stream=null;
-    setMatch(app,false);cached=bitmap;loaded=true;success=true;invalidate();
+    setMode(app,Mode.PHOTO_OR_DEFAULT);cached=bitmap;loaded=true;success=true;invalidate();
    }catch(IOException|RuntimeException e){if(stream!=null)file.failWrite(stream);}
    boolean saved=success;main.post(()->done.accept(saved));
   });

@@ -17,6 +17,18 @@ public final class WallpaperCheck extends Instrumentation {
  void await(BooleanSupplier test,String why){long end=SystemClock.elapsedRealtime()+8000;while(SystemClock.elapsedRealtime()<end){if(test.getAsBoolean())return;SystemClock.sleep(40);}throw new AssertionError(why);}
  void result(TabletSetupActivity setup,int code,Uri uri){final Intent[] sent={null};ActivityMonitor monitor=new ActivityMonitor(){public ActivityResult onStartActivity(Intent intent){sent[0]=intent;return new ActivityResult(code,uri==null?null:new Intent().setData(uri));}};addMonitor(monitor);try{runOnMainSync(()->find(setup.getWindow().getDecorView(),"Choose background").performClick());waitForIdleSync();}finally{removeMonitor(monitor);}check(sent[0]!=null&&MediaStore.ACTION_PICK_IMAGES.equals(sent[0].getAction())&&"image/*".equals(sent[0].getType()),"Image-only system picker requested");}
  int pixel(Context context){WallpaperCard card=new WallpaperCard(context);card.setBounds(0,0,200,200);Bitmap image=Bitmap.createBitmap(200,200,Bitmap.Config.ARGB_8888);card.draw(new Canvas(image));int color=image.getPixel(100,100);image.recycle();return color;}
+ private void toggle(TabletSetupActivity setup,String label){
+  runOnMainSync(()->find(setup.getWindow().getDecorView(),label).performClick());
+  waitForIdleSync();
+ }
+ private void checkSwitches(TabletSetupActivity setup,boolean matching,boolean solid){
+  View root=setup.getWindow().getDecorView();
+  SharedPreferences prefs=setup.getSharedPreferences("appearance",0);
+  check(((Switch)find(root,"Match phone wallpaper")).isChecked()==matching
+      && ((Switch)find(root,"Solid dark cards")).isChecked()==solid,"Conflicting switches in setup");
+  check(prefs.getBoolean("match-wallpaper",false)==matching
+      && prefs.getBoolean("solid-dark",false)==solid,"Conflicting saved preferences");
+ }
  private void checkDefault(Context context){
   ShortcutMenuActivity hub=(ShortcutMenuActivity)startActivitySync(
       new Intent(context,ShortcutMenuActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -84,8 +96,18 @@ public final class WallpaperCheck extends Instrumentation {
   Bitmap system=Bitmap.createBitmap(128,128,Bitmap.Config.ARGB_8888);system.eraseColor(Color.RED);getUiAutomation().adoptShellPermissionIdentity();try{WallpaperManager.getInstance(context).setBitmap(system);}finally{getUiAutomation().dropShellPermissionIdentity();}await(()->Color.red(WallpaperSource.color())>Color.blue(WallpaperSource.color())+10,"Permission-free fallback follows red wallpaper colors");
   TabletSetupActivity setup=(TabletSetupActivity)startActivitySync(new Intent(context,TabletSetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();
   runOnMainSync(()->{check(find(setup.getWindow().getDecorView(),"Choose background")!=null,"Choose background available");check(find(setup.getWindow().getDecorView(),"Remove background")!=null,"Remove background available");});
+  toggle(setup,"Match phone wallpaper");checkSwitches(setup,true,false);
+  toggle(setup,"Solid dark cards");checkSwitches(setup,false,true);
+  toggle(setup,"Match phone wallpaper");checkSwitches(setup,true,false);
+  toggle(setup,"Match phone wallpaper");checkSwitches(setup,false,false);
+  // Upgrades preserve the old visible style when both flags were set.
+  context.getSharedPreferences("appearance",0).edit().putBoolean("match-wallpaper",true).putBoolean("solid-dark",true).commit();
+  runOnMainSync(setup::showSetup);checkSwitches(setup,false,true);
   result(setup,Activity.RESULT_CANCELED,null);check(!WallpaperSource.hasImage(context),"Cancel leaves fallback unchanged");
+  checkSwitches(setup,false,true);
   uri=TestImages.create(context);result(setup,Activity.RESULT_OK,uri);await(()->WallpaperSource.current()!=null&&WallpaperSource.hasImage(context),"Chosen image copied privately");
+  await(()->!((Switch)find(setup.getWindow().getDecorView(),"Solid dark cards")).isChecked(),"Saving a photo must show it");
+  checkSwitches(setup,false,false);
   Bitmap chosen=WallpaperSource.current();check(chosen.getWidth()==1024&&chosen.getHeight()==768,"Image downscaled once with aspect ratio retained");check(chosen.getPixel(400,300)==0xff3264a0,"Chosen image content retained");
   runOnMainSync(()->{check(pixel(context)==0xff285080,"Chosen background rendered with neutral tint");context.getSharedPreferences("appearance",0).edit().putBoolean("solid-dark",true).commit();check(pixel(context)==0xff181818,"Solid dark overrides chosen image");context.getSharedPreferences("appearance",0).edit().putBoolean("solid-dark",false).putBoolean("monochrome",true).commit();check(pixel(context)==0xff181818,"Monochrome retains solid dark cards");context.getSharedPreferences("appearance",0).edit().clear().commit();});
   check(find(setup.getWindow().getDecorView(),"Match phone wallpaper") instanceof Switch,"Wallpaper matching switch available");
@@ -100,21 +122,19 @@ public final class WallpaperCheck extends Instrumentation {
   await(()->{Bitmap screen=getUiAutomation().takeScreenshot();int c=screen.getPixel(point[0],point[1]);screen.recycle();return Color.red(c)>70&&Color.blue(c)<12&&Color.green(c)<12;},"Red wallpaper visible through card");
   system.eraseColor(Color.BLUE);getUiAutomation().adoptShellPermissionIdentity();try{WallpaperManager.getInstance(context).setBitmap(system);}finally{getUiAutomation().dropShellPermissionIdentity();}system.recycle();await(()->Color.blue(WallpaperSource.color())>Color.red(WallpaperSource.color())+10,"Wallpaper-color listener refreshes fallback automatically");
   await(()->{Bitmap screen=getUiAutomation().takeScreenshot();int c=screen.getPixel(point[0],point[1]);screen.recycle();return Color.blue(c)>70&&Color.red(c)<12&&Color.green(c)<12;},"Actual blue system wallpaper visible through card above setup");
-  runOnMainSync(()->{
-   for(String override:new String[]{"monochrome","solid-dark"}){
-    context.getSharedPreferences("appearance",0).edit().putBoolean(override,true).commit();
-    check(pixel(context)==0xff181818,"Style overrides phone wallpaper");
-    context.getSharedPreferences("appearance",0).edit().remove(override).commit();
-   }
-  });
+  context.getSharedPreferences("appearance",0).edit().putBoolean("monochrome",true).commit();
+  check(pixel(context)==0xff181818,"Monochrome overrides matching");
+  context.getSharedPreferences("appearance",0).edit().remove("monochrome").commit();
   checkContinuity(hub);
   check(WallpaperSource.hasImage(context),"Matching preserves the chosen photo");
   runOnMainSync(()->MenuActivity.activeMenu.get().finish());waitForIdleSync();
   TabletSetupActivity resumed=(TabletSetupActivity)startActivitySync(new Intent(context,TabletSetupActivity.class)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
   waitForIdleSync();
-  runOnMainSync(()->find(resumed.getWindow().getDecorView(),"Match phone wallpaper").performClick());
-  check(pixel(context)==0xff285080,"Turning matching off restores the photo");
+  checkSwitches(resumed,true,false);
+  toggle(resumed,"Solid dark cards");checkSwitches(resumed,false,true);
+  toggle(resumed,"Solid dark cards");checkSwitches(resumed,false,false);
+  check(pixel(context)==0xff285080,"Turning both modes off restores the photo");
   context.getContentResolver().delete(uri,null,null);uri=null;
   Bitmap saved=BitmapFactory.decodeFile(new java.io.File(context.getNoBackupFilesDir(),"card-background.png").getPath());check(saved!=null&&saved.getWidth()==1024&&saved.getPixel(400,300)==0xff3264a0,"Private scaled copy survives deleting original media");saved.recycle();
   result(resumed,Activity.RESULT_CANCELED,null);check(WallpaperSource.current()==chosen,"Cancel preserves existing selection");

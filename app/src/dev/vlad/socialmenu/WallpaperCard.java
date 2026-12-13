@@ -13,8 +13,9 @@ final class WallpaperCard extends Drawable {
     WallpaperCard(Context context) { this(context, false); }
 
     WallpaperCard(Context context, boolean floating) {
-        solidDark = WallpaperSource.solidDark(context);
-        boolean match = WallpaperSource.matchSelected(context);
+        WallpaperSource.Mode mode = WallpaperSource.mode(context);
+        solidDark = TabletAppearance.monochrome(context) || mode == WallpaperSource.Mode.SOLID;
+        boolean match = mode == WallpaperSource.Mode.MATCH;
         usePhoto = !solidDark && !match;
         // Android cannot show the system wallpaper behind an overlay on another app.
         matchTint = floating && match;

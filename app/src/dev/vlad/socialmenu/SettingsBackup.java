@@ -29,6 +29,7 @@ final class SettingsBackup {
     private final Map<String,Map<String,Object>> sections = new LinkedHashMap<>();
 
     private static SettingsBackup capture(Context app) {
+        WallpaperSource.mode(app); // Repair conflicting legacy settings before export or rollback.
         SettingsBackup backup = new SettingsBackup();
         KEYS.forEach((section, keys) -> {
             Map<String,?> saved = app.getSharedPreferences(section, 0).getAll();
@@ -116,6 +117,9 @@ final class SettingsBackup {
         }
         for (String section : KEYS.keySet())
             require(backup.sections.get(section).size() == KEYS.get(section).size());
+        Map<String,Object> appearance = backup.sections.get("appearance");
+        if (Boolean.TRUE.equals(appearance.get("solid-dark")) && Boolean.TRUE.equals(appearance.get("match-wallpaper")))
+            appearance.put("match-wallpaper", false);
         return backup;
     }
 

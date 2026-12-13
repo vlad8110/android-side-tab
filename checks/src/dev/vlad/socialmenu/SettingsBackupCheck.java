@@ -113,6 +113,15 @@ public final class SettingsBackupCheck extends Instrumentation {
             choose(RESTORE,false);dialog("Restore");
             await(()->prefs("appearance").getBoolean("keep-app-visible",true),"Older backups use floating mode");
             check(prefs("appearance").getBoolean("match-wallpaper",false),"Older backup preserves matching");
+            for(org.json.JSONObject conflicting : Arrays.asList(old,new org.json.JSONObject(saved))){
+                conflicting.getJSONObject("appearance").put("solid-dark",true);
+                try(OutputStream stream=files.openOutputStream(uri,"wt")){
+                    stream.write(conflicting.toString().getBytes(StandardCharsets.UTF_8));
+                }
+                SettingsBackup.read(app,uri).restore(app);
+                check(prefs("appearance").getBoolean("solid-dark",false)
+                    && !prefs("appearance").getBoolean("match-wallpaper",false),"Conflicting backup preserves only solid dark");
+            }
             runOnMainSync(setup::finish);
             out.putString("stream","PASS scoped backup, confirmation, cancellation, restore and invalid input");
             result=-1;

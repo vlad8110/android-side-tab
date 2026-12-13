@@ -1,6 +1,6 @@
 # Android Side Tab
 
-A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.11-android (code 17)**.
+A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.12-android (code 18)**.
 
 - Four-column Social, Dev tools and Settings groups, with editable names, icons and membership.
 - Four Favorites above four Recent Apps. Notifications stays at the far right.
@@ -31,9 +31,11 @@ Turn **Keep current app visible** off for the full-screen backdrop. **Open short
 
 **Match phone wallpaper** tints the floating card with your home wallpaper colors. In full-screen mode it displays one continuous wallpaper across the screen, with a darker layer behind the controls. Android determines the crop for the display and orientation using [FLAG_SHOW_WALLPAPER](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SHOW_WALLPAPER). Turn matching off to return to your saved photo or the dark default. Matching is off by default. On Android 13, live wallpapers can receive panel touches in full-screen matching mode. Side Tab disables this on Android 14 and newer.
 
-**Choose background** opens Android's image-only photo picker. The app requests no storage or broad media-reading permission. It decodes the selected image off the UI thread, scales it to at most 1024 pixels on its longest side, and stores only that scaled copy in app-private, non-backed-up storage. The original image and its URI are not retained. Saving a photo switches off matching. Cancelling or selecting an unreadable image keeps the previous background and matching preference.
+**Match phone wallpaper** and **Solid dark cards** are mutually exclusive. Turning either on turns the other off. Turn both off to use your saved photo or the dark default. If an older installation or backup has both on, Side Tab keeps Solid dark cards because that was the visible style. **Monochrome** independently hides the background without deleting your photo.
 
-**Remove background** deletes the private copy. With matching off and no image selected, the near-black card keeps a faint tint derived from `WallpaperManager.getWallpaperColors()`, updating when wallpaper colors change. When colors are unavailable the card stays neutral. The app never reads system wallpaper image files. **Solid dark cards** and **Monochrome** override the image/color styling without deleting the selection.
+**Choose background** opens Android's image-only photo picker. The app requests no storage or broad media-reading permission. It decodes the selected image off the UI thread, scales it to at most 1024 pixels on its longest side, and stores only that scaled copy in app-private, non-backed-up storage. The original image and its URI are not retained. Saving a photo switches off matching and solid dark. Cancelling or selecting an unreadable image keeps the previous photo and settings.
+
+**Remove background** deletes the private copy. With both switches off and no image selected, the near-black card keeps a faint tint derived from `WallpaperManager.getWallpaperColors()`, updating when wallpaper colors change. When colors are unavailable the card stays neutral. The app never reads system wallpaper image files.
 
 Overlay access enables the floating handle. Notification access lets the card read, retain and dismiss ordinary app alerts. Usage Access supplies recent apps and clears retained counts when apps open. The optional Accessibility service supplies a lock-screen handle; it cannot read screen content, take screenshots, filter keys or perform gestures.
 
