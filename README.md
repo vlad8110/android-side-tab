@@ -78,3 +78,5 @@ Version 2.4 darkens only the wallpaper surface with a 90% black overlay. App ico
 Version 2.5 shows the phone wallpaper with only a 20% neutral black tint. Borders, dividers, headings and placeholder surfaces use neutral grays instead of green-tinted colors; app icons stay unchanged. Wallpaper access in setup is required to read the current phone wallpaper.
 
 Version 2.6: hold and drag the three group icons to rearrange them; Notifications stays at the far right. Hold and drag Favorites onto another favorite or an empty slot. Both orders persist independently. Rename a group inside its card; use the edit control beside Favorites to change or remove an app. Button mappings and notification handling are unchanged.
+
+Version 2.7 fits four full notification rows into the actual available card height before scrolling. Row sizing uses the exact pixel budget so fractional display density and font settings cannot incorrectly reduce the viewport to three rows.
