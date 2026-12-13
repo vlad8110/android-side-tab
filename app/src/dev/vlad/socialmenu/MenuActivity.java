@@ -9,7 +9,7 @@ import android.widget.*;
 import java.util.*;
 public class MenuActivity extends Activity {
  AlertDialog renameDialog;
- boolean pickerOpen;
+ boolean pickerOpen,iconPickerOpen;
  static final Set<MenuActivity> visibleCards=Collections.newSetFromMap(new IdentityHashMap<MenuActivity,Boolean>());
  @Override protected void onStart(){super.onStart();visibleCards.add(this);EdgeTabService.cardsChanged();}
  @Override protected void onStop(){visibleCards.remove(this);EdgeTabService.cardsChanged();super.onStop();}
@@ -19,9 +19,9 @@ public class MenuActivity extends Activity {
  @Override public void setContentView(View view){TabletAppearance.apply(this,view);super.setContentView(view);}
  int dp(float value){return Math.round(getResources().getDisplayMetrics().density*value);}
  boolean launchable(String pkg){if(ScriptShortcuts.macro(pkg)!=null)return launchable("com.arlosoft.macrodroid");try{return getPackageManager().getApplicationInfo(pkg,0).enabled&&getPackageManager().getLaunchIntentForPackage(pkg)!=null;}catch(Exception e){return false;}}
- @Override public void onCreate(Bundle state){super.onCreate(state);if(state!=null)pickerOpen=state.getBoolean("picker-open",false);claimMenu();setFinishOnTouchOutside(true);getWindow().setWindowAnimations(0);if(!(this instanceof NotificationsMenuActivity))getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::handleBack);}
- @Override protected void onResume(){super.onResume();if(((KeyguardManager)getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked()){finish();return;}if(pickerOpen)showAppPicker();else showMenu();}
- @Override protected void onSaveInstanceState(Bundle state){state.putBoolean("picker-open",pickerOpen);super.onSaveInstanceState(state);}
+ @Override public void onCreate(Bundle state){super.onCreate(state);if(state!=null){pickerOpen=state.getBoolean("picker-open",false);iconPickerOpen=state.getBoolean("icon-picker-open",false);}claimMenu();setFinishOnTouchOutside(true);getWindow().setWindowAnimations(0);if(!(this instanceof NotificationsMenuActivity))getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::handleBack);}
+ @Override protected void onResume(){super.onResume();if(((KeyguardManager)getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked()){finish();return;}if(pickerOpen)showPicker(iconPickerOpen);else showMenu();}
+ @Override protected void onSaveInstanceState(Bundle state){state.putBoolean("picker-open",pickerOpen);state.putBoolean("icon-picker-open",iconPickerOpen);super.onSaveInstanceState(state);}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);claimMenu();showMenu();}
  void launch(AppCatalog.Entry app){try{String macro=ScriptShortcuts.macro(app.pkg);Intent target=macro==null?getPackageManager().getLaunchIntentForPackage(app.pkg):new Intent("com.arlosoft.macrodroid.ShortcutDispatch").setClassName("com.arlosoft.macrodroid","com.arlosoft.macrodroid.ShortcutDispatchActivity").putExtra("com.arlosoft.macrodroid.MACRO_NAME",macro);if(target==null){showMenu();return;}target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(target);NotificationTracker.appOpened(app.pkg);finish();}catch(Exception e){Toast.makeText(this,"This app is no longer available",Toast.LENGTH_SHORT).show();showMenu();}}
  String cardTitle(){return CardNames.title(this,choicesKey());}
@@ -38,30 +38,103 @@ public class MenuActivity extends Activity {
  List<AppCatalog.Entry> choices(){return CardApps.load(this,choicesKey());}
  void saveChoices(List<AppCatalog.Entry> apps){org.json.JSONArray items=new org.json.JSONArray();try{for(AppCatalog.Entry app:apps){org.json.JSONObject item=new org.json.JSONObject();item.put("label",app.label);item.put("package",app.pkg);items.put(item);}getSharedPreferences("card-apps",0).edit().putString(choicesKey(),items.toString()).apply();NotificationTracker.changed();}catch(org.json.JSONException e){Toast.makeText(this,"Could not save app choices",Toast.LENGTH_SHORT).show();}}
  String pickerTitle(){return "Add apps";}
- void showAppPicker(){
-  Set<String> selected=new HashSet<>();for(AppCatalog.Entry app:choices())selected.add(app.pkg);
+ void showAppPicker(){showPicker(false);}
+ void showPicker(boolean icons){
+  iconPickerOpen=icons;
+  String iconId=icons?FolderIcons.selected(this,choicesKey()):null;
+  List<AppCatalog.Entry> members=icons?AppCatalog.available(choices(),this::launchable):Collections.emptyList();
+  String first=members.isEmpty()?null:members.get(0).pkg;
+
+  Set<String> selected=new HashSet<>();if(!icons)for(AppCatalog.Entry app:choices())selected.add(app.pkg);
   Map<String,AppCatalog.Entry> byPackage=new HashMap<>();Intent launcher=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
   for(android.content.pm.ResolveInfo info:getPackageManager().queryIntentActivities(launcher,0)){String pkg=info.activityInfo.packageName;if(!selected.contains(pkg)&&launchable(pkg))byPackage.put(pkg,new AppCatalog.Entry(info.loadLabel(getPackageManager()).toString(),pkg));}
-  if(this instanceof DevMenuActivity)for(AppCatalog.Entry shortcut:ScriptShortcuts.ITEMS)if(!selected.contains(shortcut.pkg)&&launchable(shortcut.pkg))byPackage.put(shortcut.pkg,shortcut);
+  if(!icons&&this instanceof DevMenuActivity)for(AppCatalog.Entry shortcut:ScriptShortcuts.ITEMS)if(!selected.contains(shortcut.pkg)&&launchable(shortcut.pkg))byPackage.put(shortcut.pkg,shortcut);
   List<AppCatalog.Entry> installed=new ArrayList<>(byPackage.values());installed.sort((a,b)->a.label.compareToIgnoreCase(b.label));
-  LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(12),0,dp(12),0);EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Search apps");search.setTextColor(0xfff2f2f2);search.setHintTextColor(0xff9ea8ae);content.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
-  ListView list=new ListView(this);list.setDividerHeight(0);content.addView(list,new LinearLayout.LayoutParams(-1,Math.min(dp(420),getResources().getDisplayMetrics().heightPixels-dp(230))));
-  List<AppCatalog.Entry> filtered=new ArrayList<>(installed);
-  BaseAdapter adapter=new BaseAdapter(){public int getCount(){return filtered.size();}public Object getItem(int position){return filtered.get(position);}public long getItemId(int position){return position;}public View getView(int position,View recycled,android.view.ViewGroup parent){AppCatalog.Entry app=filtered.get(position);LinearLayout row=new LinearLayout(MenuActivity.this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(8),dp(6),dp(8),dp(6));ImageView icon=new ImageView(MenuActivity.this);icon.setImageBitmap(ThemedIcons.render(MenuActivity.this,app.pkg,dp(36)));row.addView(icon,new LinearLayout.LayoutParams(dp(36),dp(36)));TextView label=new TextView(MenuActivity.this);label.setText(app.label);label.setTextColor(0xfff2f2f2);label.setTextSize(15);label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);label.setPadding(dp(12),0,0,0);row.addView(label,new LinearLayout.LayoutParams(0,dp(48),1));label.setGravity(Gravity.CENTER_VERTICAL);row.setContentDescription("Add "+app.label);return row;}};
-  list.setAdapter(adapter);pickerOpen=true;LinearLayout card=cardShell();addBack(card,"Add apps",()->{pickerOpen=false;showMenu();});content.removeView(list);content.addView(list,new LinearLayout.LayoutParams(-1,0,1));card.addView(content,new LinearLayout.LayoutParams(-1,0,1));displayPanel(card);
-  list.setOnItemClickListener((parent,view,position,id)->{AppCatalog.Entry app=filtered.get(position);List<AppCatalog.Entry> apps=choices();apps.add(app);saveChoices(apps);pickerOpen=false;showMenu();});
-  search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){filtered.clear();String query=s.toString().trim().toLowerCase(Locale.ROOT);for(AppCatalog.Entry app:installed)if(app.label.toLowerCase(Locale.ROOT).contains(query))filtered.add(app);adapter.notifyDataSetChanged();}public void afterTextChanged(android.text.Editable e){}});
+  List<AppCatalog.Entry> options=icons?FolderIcons.options(installed,iconId):installed;
+  LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(12),0,dp(12),0);EditText search=new EditText(this);search.setSingleLine(true);search.setHint(icons?"Search icons and apps":"Search apps");search.setTextColor(0xfff2f2f2);search.setHintTextColor(0xff9ea8ae);content.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
+  ListView list=new ListView(this);list.setDividerHeight(0);
+  if(icons)list.setContentDescription(getString(R.string.folder_icons));
+  List<AppCatalog.Entry> filtered=new ArrayList<>(options);
+  BaseAdapter adapter=new BaseAdapter(){
+   public int getCount(){return filtered.size();}
+   public Object getItem(int position){return filtered.get(position);}
+   public long getItemId(int position){return position;}
+   public View getView(int position,View recycled,ViewGroup parent){
+    AppCatalog.Entry app=filtered.get(position);
+    LinearLayout row=new LinearLayout(MenuActivity.this);
+    row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(8),dp(4),dp(8),dp(4));
+    ImageView icon=new ImageView(MenuActivity.this);
+    if(icons){
+     icon.setBackground(iconPlate(false));
+     FolderIcons.render(MenuActivity.this,icon,app.pkg,first,dp(36));
+    }else icon.setImageBitmap(ThemedIcons.render(MenuActivity.this,app.pkg,dp(36)));
+    row.addView(icon,new LinearLayout.LayoutParams(dp(36),dp(36)));
+    TextView label=appLabel(app.label);
+    label.setTextSize(15);label.setPadding(dp(12),0,0,0);label.setGravity(Gravity.CENTER_VERTICAL);
+    row.addView(label,new LinearLayout.LayoutParams(0,dp(48),1));
+    if(app.pkg.equals(iconId)){
+     TextView mark=appLabel("✓");mark.setTextSize(20);
+     row.addView(mark,new LinearLayout.LayoutParams(dp(24),dp(48)));
+     row.setStateDescription(getString(R.string.icon_selected));
+    }
+    row.setContentDescription((icons?"Use ":"Add ")+app.label);
+    return row;
+   }
+  };
+  list.setAdapter(adapter);pickerOpen=true;LinearLayout card=cardShell();
+  addBack(card,icons?getString(R.string.choose_folder_icon):pickerTitle());
+  content.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+  card.addView(content,new LinearLayout.LayoutParams(-1,0,1));displayPanel(card);
+  list.setOnItemClickListener((parent,view,position,id)->{
+   AppCatalog.Entry app=filtered.get(position);
+   if(icons)FolderIcons.select(this,choicesKey(),app.pkg);
+   else{List<AppCatalog.Entry> apps=choices();apps.add(app);saveChoices(apps);}
+   showMenu();
+  });
+  search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){filtered.clear();String query=s.toString().trim().toLowerCase(Locale.ROOT);for(AppCatalog.Entry app:options)if(app.label.toLowerCase(Locale.ROOT).contains(query))filtered.add(app);adapter.notifyDataSetChanged();}public void afterTextChanged(android.text.Editable e){}});
   getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
  }
  int panelWidth(){return Math.min(dp(360),getResources().getDisplayMetrics().widthPixels-dp(24));}
  int panelHeight(){return Math.min(dp(400),getResources().getDisplayMetrics().heightPixels-dp(100));}
  LinearLayout cardShell(){LinearLayout card=new LinearLayout(this);card.setTag("side-tab-panel");card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(18),dp(14),dp(18),dp(14));card.setBackground(new WallpaperCard(this));return card;}
- void displayPanel(LinearLayout card){setContentView(card);Window w=getWindow();w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(panelWidth(),panelHeight());w.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);WindowManager.LayoutParams a=w.getAttributes();a.x=dp(8);a.dimAmount=.75f;a.windowAnimations=0;w.setAttributes(a);}
+ void displayPanel(LinearLayout card){
+  setContentView(card);
+  Window w=getWindow();
+  w.setBackgroundDrawableResource(android.R.color.transparent);
+  w.setLayout(panelWidth(),panelHeight());
+  w.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+  WindowManager.LayoutParams a=w.getAttributes();
+  a.x=dp(8);
+  boolean match=((WallpaperCard)card.getBackground()).systemWallpaper;
+  boolean wasMatching=(a.flags&WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)!=0;
+  if(match){
+   a.flags|=WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER;
+   if(android.os.Build.VERSION.SDK_INT>=34)a.setWallpaperTouchEventsEnabled(false);
+  }else a.flags&=~WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER;
+  a.dimAmount=match ? .45f : .75f;
+  a.windowAnimations=0;w.setAttributes(a);
+  // Hide the app underneath while Android draws the home wallpaper behind this window.
+  if(match!=wasMatching)setTranslucent(!match);
+ }
  android.graphics.drawable.Drawable iconPlate(boolean outline){GradientDrawable plate=new GradientDrawable();plate.setColor(outline?0x66181818:0xff202020);plate.setCornerRadius(dp(12));if(outline)plate.setStroke(dp(1),0x77525252);return plate;}
  void divider(LinearLayout card){View line=new View(this);line.setBackgroundColor(0x55525252);LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,dp(1));layout.topMargin=dp(6);layout.bottomMargin=dp(6);card.addView(line,layout);}
  TextView appLabel(String text){TextView label=new TextView(this);label.setTag("app-label");label.setText(text);label.setTextColor(0xfff2f2f2);label.setTextSize(12);label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);label.setGravity(Gravity.CENTER);return label;}
- TextView control(String text,Runnable action){TextView v=appLabel(text);v.setTextSize(14);v.setMinHeight(dp(44));v.setContentDescription(text);if("Back to main".equals(text))v.setText(R.string.back_label);v.setOnClickListener(w->action.run());return v;}
- void addBack(LinearLayout card,String title,Runnable action){LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);TextView back=control("Back",action);back.setText(R.string.back_label);header.addView(back,new LinearLayout.LayoutParams(dp(64),dp(44)));TextView name=appLabel(title);name.setTextSize(16);header.addView(name,new LinearLayout.LayoutParams(0,dp(44),1));card.addView(header);}
+ TextView control(String text,Runnable action){TextView v=appLabel(text);v.setTextSize(14);v.setMinHeight(dp(44));v.setContentDescription(text);v.setOnClickListener(w->action.run());return v;}
+ static final int HEADER_HEIGHT=48;
+ LinearLayout cardHeader(){
+  LinearLayout header=new LinearLayout(this);
+  header.setGravity(Gravity.CENTER_VERTICAL);
+  TextView back=control(getString(R.string.back_label),this::handleBack);
+  back.setText("‹");back.setTextSize(28);
+  header.addView(back,new LinearLayout.LayoutParams(dp(HEADER_HEIGHT),dp(HEADER_HEIGHT)));
+  return header;
+ }
+ void addBack(LinearLayout card,String title){
+  LinearLayout header=cardHeader();
+  TextView name=appLabel(title);name.setTextSize(16);
+  header.addView(name,new LinearLayout.LayoutParams(0,dp(HEADER_HEIGHT),1));
+  card.addView(header);
+ }
  void mainPanel(){startActivity(new Intent(this,ShortcutMenuActivity.class));finish();}
  void handleBack(){if(pickerOpen){pickerOpen=false;showMenu();}else if(this instanceof ShortcutMenuActivity)finish();else mainPanel();}
 
@@ -79,11 +152,22 @@ public class MenuActivity extends Activity {
  void moveGroupApp(String pkg,int offset){List<AppCatalog.Entry> apps=choices();for(int i=0;i<apps.size();i++)if(apps.get(i).pkg.equals(pkg)){int target=i+offset;if(target>=0&&target<apps.size()&&AppCatalog.move(apps,pkg,apps.get(target).pkg)){saveChoices(apps);showMenu();}return;}}
  void removeGroupApp(AppCatalog.Entry app){renameDialog=new AlertDialog.Builder(this).setTitle("Remove "+app.label+"?").setMessage("Remove from this card. The app stays installed.").setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->{List<AppCatalog.Entry> current=choices();current.removeIf(entry->entry.pkg.equals(app.pkg));saveChoices(current);showMenu();}).create();renameDialog.show();}
  void showMenu(){
-  pickerOpen=false;badgeUpdates.clear();
+  pickerOpen=false;iconPickerOpen=false;badgeUpdates.clear();
   boolean development=this instanceof DevMenuActivity;
   List<AppCatalog.Entry> apps=AppCatalog.available(choices(),this::launchable);
-  LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(18),dp(14),dp(18),dp(14));GradientDrawable panel=new GradientDrawable();panel.setColor(0xff000000);panel.setCornerRadius(dp(24));panel.setStroke(dp(1),0xff343a3f);card.setBackground(new WallpaperCard(this));
-  LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);TextView back=control("Back",this::mainPanel);back.setText("‹");back.setTextSize(28);header.addView(back,new LinearLayout.LayoutParams(dp(44),dp(44)));TextView title=new TextView(this);title.setText(cardTitle());title.setTextColor(0xfff2f2f2);title.setTextSize(16);title.setPadding(dp(4),0,0,0);header.addView(title,new LinearLayout.LayoutParams(0,dp(42),1));title.setGravity(Gravity.CENTER);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));title.setMaxLines(1);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setContentDescription("Rename "+cardTitle());title.setTooltipText("Tap to rename");android.graphics.drawable.Drawable pencil=getDrawable(android.R.drawable.ic_menu_edit).mutate();pencil.setTint(0xfff2f2f2);pencil.setBounds(0,0,dp(16),dp(16));title.setCompoundDrawables(null,null,null,null);title.setCompoundDrawablePadding(dp(6));if(editable())title.setOnClickListener(v->renameCard(choicesKey()));else{title.setCompoundDrawables(null,null,null,null);title.setContentDescription(cardTitle());}
+  LinearLayout card=cardShell();
+  LinearLayout header=cardHeader();
+  if(editable()){
+   ImageButton folder=new ImageButton(this);
+   folder.setBackground(iconPlate(false));
+   folder.setPadding(dp(6),dp(6),dp(6),dp(6));
+   FolderIcons.render(this,folder,FolderIcons.selected(this,choicesKey()),apps.isEmpty()?null:apps.get(0).pkg,dp(36));
+   folder.setContentDescription(getString(R.string.choose_folder_icon));
+   folder.setTooltipText(getString(R.string.choose_folder_icon));
+   folder.setOnClickListener(v->showPicker(true));
+   header.addView(folder,new LinearLayout.LayoutParams(dp(48),dp(48)));
+  }
+  TextView title=new TextView(this);title.setText(cardTitle());title.setTextColor(0xfff2f2f2);title.setTextSize(16);title.setPadding(dp(4),0,0,0);header.addView(title,new LinearLayout.LayoutParams(0,dp(42),1));title.setGravity(Gravity.CENTER);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));title.setMaxLines(1);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setContentDescription("Rename "+cardTitle());title.setTooltipText("Tap to rename");android.graphics.drawable.Drawable pencil=getDrawable(android.R.drawable.ic_menu_edit).mutate();pencil.setTint(0xfff2f2f2);pencil.setBounds(0,0,dp(16),dp(16));title.setCompoundDrawables(null,null,null,null);title.setCompoundDrawablePadding(dp(6));if(editable())title.setOnClickListener(v->renameCard(choicesKey()));else{title.setCompoundDrawables(null,null,null,null);title.setContentDescription(cardTitle());}
   TextView close=new TextView(this);close.setText("✎");close.setTextColor(0xffc4c4c4);close.setTextSize(26);close.setGravity(Gravity.CENTER);close.setContentDescription("Rename group");close.setOnClickListener(v->renameCard(choicesKey()));if(editable())header.addView(close,new LinearLayout.LayoutParams(dp(44),dp(44)));else header.addView(new View(this),new LinearLayout.LayoutParams(dp(44),dp(44)));card.addView(header);
   close.setOnDragListener((v,event)->{if(!(event.getLocalState() instanceof String))return false;switch(event.getAction()){
    case DragEvent.ACTION_DRAG_STARTED:close.setText("−");close.setContentDescription("Remove dragged app");return true;
@@ -95,10 +179,10 @@ public class MenuActivity extends Activity {
   }});
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);GridLayout grid=new GridLayout(this);grid.setTag("group-grid");int columns=4;grid.setColumnCount(columns);
   scroll.setOnDragListener((v,event)->{if(!(event.getLocalState() instanceof String))return false;if(event.getAction()==DragEvent.ACTION_DRAG_LOCATION){if(event.getY()<dp(36))scroll.smoothScrollBy(0,-dp(20));else if(event.getY()>scroll.getHeight()-dp(36))scroll.smoothScrollBy(0,dp(20));}return true;});
-  int width=panelWidth();int cellWidth=(width-dp(36))/columns;int cellHeight=Math.max(dp(88),(panelHeight()-dp(72))/3);
+  int width=panelWidth();int cellWidth=(width-dp(36))/columns;int cellHeight=Math.max(dp(88),(panelHeight()-dp(14)*2-dp(HEADER_HEIGHT))/3);
   for(AppCatalog.Entry app:apps){
    LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.VERTICAL);cell.setGravity(Gravity.CENTER);cell.setPadding(dp(2),dp(4),dp(2),dp(2));cell.setContentDescription(app.label);cell.setClickable(true);cell.setFocusable(true);cell.setOnClickListener(v->launch(app));if(editable())cell.setOnLongClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);return v.startDragAndDrop(ClipData.newPlainText("card-app",app.pkg),new View.DragShadowBuilder(v),app.pkg,0);});
-   cell.setOnDragListener((v,event)->{if(!(event.getLocalState() instanceof String))return false;switch(event.getAction()){
+   if(editable())cell.setOnDragListener((v,event)->{if(!(event.getLocalState() instanceof String))return false;switch(event.getAction()){
     case DragEvent.ACTION_DRAG_STARTED:return true;
     case DragEvent.ACTION_DRAG_ENTERED:v.setAlpha(.55f);return true;
     case DragEvent.ACTION_DRAG_EXITED:case DragEvent.ACTION_DRAG_ENDED:v.setAlpha(1f);return true;
@@ -112,7 +196,7 @@ public class MenuActivity extends Activity {
    GridLayout.LayoutParams gp=new GridLayout.LayoutParams();gp.width=cellWidth;gp.height=cellHeight;grid.addView(cell,gp);
   }
   int slots=Math.max(12,((apps.size()+4)/4)*4);for(int i=apps.size();i<slots;i++){View empty;if(editable()){LinearLayout add=new LinearLayout(this);add.setOrientation(LinearLayout.VERTICAL);add.setGravity(Gravity.CENTER);TextView plus=appLabel("+");plus.setTextSize(28);plus.setBackground(iconPlate(true));add.addView(plus,new LinearLayout.LayoutParams(dp(44),dp(44)));add.addView(appLabel("Add app"));add.setContentDescription("Add apps");add.setOnClickListener(v->showAppPicker());empty=add;}else empty=new View(this);GridLayout.LayoutParams gp=new GridLayout.LayoutParams();gp.width=cellWidth;gp.height=cellHeight;grid.addView(empty,gp);}
-  scroll.addView(grid,new ScrollView.LayoutParams(-1,-2));card.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));if(apps.isEmpty()&&!editable())card.addView(appLabel("No recent apps. Enable Recent apps access in setup."),new LinearLayout.LayoutParams(-1,dp(44)));displayPanel(card);WindowManager.LayoutParams attrs=getWindow().getAttributes();
+  scroll.addView(grid,new ScrollView.LayoutParams(-1,-2));card.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));if(apps.isEmpty()&&!editable())card.addView(appLabel(emptyMessage()),new LinearLayout.LayoutParams(-1,dp(44)));displayPanel(card);WindowManager.LayoutParams attrs=getWindow().getAttributes();
 
   getSharedPreferences("menu-state",0).edit().putInt("visibleApps",apps.size()).putInt("gravity",attrs.gravity).putInt("width",width).putInt("rightMargin",attrs.x).apply();
  }

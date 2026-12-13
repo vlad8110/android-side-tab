@@ -28,6 +28,11 @@ final class WallpaperSource {
  static Bitmap current(){return cached;}
  static int color(){return tint;}
  static boolean solidDark(Context context){return TabletAppearance.monochrome(context)||context.getSharedPreferences("appearance",0).getBoolean("solid-dark",false);}
+ static boolean matchSelected(Context context){return context.getSharedPreferences("appearance",0).getBoolean("match-wallpaper",false);}
+ static void setMatch(Context context,boolean match){context.getSharedPreferences("appearance",0).edit().putBoolean("match-wallpaper",match).apply();}
+ static boolean supported(Context context){
+  try{return WallpaperManager.getInstance(context).isWallpaperSupported();}catch(RuntimeException ignored){return false;}
+ }
  static synchronized void register(Context context,WallpaperCard card){
   cards.removeIf(reference->reference.get()==null);cards.add(new WeakReference<>(card));
   initialize(context.getApplicationContext());request(context,false);
@@ -55,7 +60,7 @@ final class WallpaperSource {
      decoder.setTargetSize(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)));decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
     });
     stream=file.startWrite();if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,stream))throw new IOException("Image encoding failed");file.finishWrite(stream);stream=null;
-    cached=bitmap;loaded=true;success=true;invalidate();
+    setMatch(app,false);cached=bitmap;loaded=true;success=true;invalidate();
    }catch(IOException|RuntimeException e){if(stream!=null)file.failWrite(stream);}
    boolean saved=success;main.post(()->done.accept(saved));
   });

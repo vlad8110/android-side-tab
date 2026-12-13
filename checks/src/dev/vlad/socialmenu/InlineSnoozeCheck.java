@@ -2,7 +2,7 @@ package dev.vlad.socialmenu;
 import android.app.*;import android.content.*;import android.os.*;import android.view.*;import android.widget.*;import java.util.*;
 public final class InlineSnoozeCheck extends Instrumentation {
  void check(boolean b,String s){if(!b)throw new AssertionError(s);}
- View find(View v,String text){if(v instanceof TextView&&text.equals(((TextView)v).getText().toString()))return v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){View f=find(((ViewGroup)v).getChildAt(i),text);if(f!=null)return f;}return null;}
+ View find(View v,String text){if(text.equals(v.getContentDescription()))return v;if(v instanceof TextView&&text.equals(((TextView)v).getText().toString()))return v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){View f=find(((ViewGroup)v).getChildAt(i),text);if(f!=null)return f;}return null;}
  public void onCreate(Bundle b){super.onCreate(b);start();}
  public void onStart(){Bundle out=new Bundle();try{
   NotificationTracker.counts=new HashMap<>();NotificationTracker.counts.put("com.android.settings",1);

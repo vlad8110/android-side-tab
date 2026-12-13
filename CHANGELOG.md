@@ -1,5 +1,13 @@
 # Release notes
 
+## 2.9-android — code 15
+
+- Add optional home-screen wallpaper matching. Android displays the wallpaper without granting access to its image file. Switching matching off restores the saved photo or wallpaper colors.
+- Let each folder use a built-in symbol, an installed app icon or the automatic first-app icon. Tap the icon beside the folder name to choose.
+- Share the same Back arrow and touch area across folders, Notifications and pickers. Back steps out of snooze editing one screen at a time.
+- Add manual settings backup and confirmed restore using Android Files. Backups omit photos, notification data, usage history and permissions.
+- Refresh expanded Recent Apps on entry. Identify the home launcher so Settings can appear in history. Recheck Usage Access before displaying refreshed shortcuts.
+
 ## 2.8-android — code 14
 
 - Replace all-files wallpaper access with the Android photo picker and a private scaled image. Add Remove background, wallpaper-color fallback, solid-dark and monochrome controls.

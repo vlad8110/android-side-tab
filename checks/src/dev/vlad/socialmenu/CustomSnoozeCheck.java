@@ -4,7 +4,7 @@ public final class CustomSnoozeCheck extends Instrumentation {
  static final String TEST="dev.vlad.cardnotificationtest";NotificationsMenuActivity card;
  void check(boolean b,String message){if(!b)throw new AssertionError(message);}
  void await(BooleanSupplier condition){long end=SystemClock.elapsedRealtime()+8000;while(SystemClock.elapsedRealtime()<end){if(condition.getAsBoolean())return;SystemClock.sleep(40);}throw new AssertionError("Timed out waiting for notification state");}
- View find(View v,String text){if(v instanceof TextView&&text.equals(((TextView)v).getText().toString()))return v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){View found=find(((ViewGroup)v).getChildAt(i),text);if(found!=null)return found;}return null;}
+ View find(View v,String text){if(text.equals(v.getContentDescription()))return v;if(v instanceof TextView&&text.equals(((TextView)v).getText().toString()))return v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){View found=find(((ViewGroup)v).getChildAt(i),text);if(found!=null)return found;}return null;}
  void custom(){card.snoozeOptions(new AppCatalog.Entry("Card notification test",TEST));View option=find(card.getWindow().getDecorView(),"Custom time");check(option!=null,"Custom time must be offered inside notification card");option.performClick();}
  public void onCreate(Bundle b){super.onCreate(b);start();}
  public void onStart(){Bundle out=new Bundle();try{

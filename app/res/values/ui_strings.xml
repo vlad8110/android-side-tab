@@ -1,1 +1,22 @@
-<resources><string name="back_label">‹ Back</string><string name="return_date">Return date</string><string name="return_time">Return time</string><string name="invalid_local_time">That local time does not exist. Choose another time.</string><string name="future_time">Choose a time in the future.</string><string name="save_failed">Could not save. Try again.</string><string name="solid_dark_cards">Solid dark cards</string><string name="monochrome">Monochrome</string><string name="move_earlier">Move earlier</string><string name="move_later">Move later</string><string name="remove_from_group">Remove from group</string><string name="edit_favorite">Edit favorite</string><string name="rename_group">Rename group</string><item name="move_earlier_action" type="id"/><item name="move_later_action" type="id"/><item name="edit_item_action" type="id"/></resources>
+<resources>
+    <string name="back_label">Back</string>
+    <string name="return_date">Return date</string>
+    <string name="return_time">Return time</string>
+    <string name="invalid_local_time">That local time does not exist. Choose another time.</string>
+    <string name="future_time">Choose a time in the future.</string>
+    <string name="save_failed">Could not save. Try again.</string>
+    <string name="solid_dark_cards">Solid dark cards</string>
+    <string name="monochrome">Monochrome</string>
+    <string name="move_earlier">Move earlier</string>
+    <string name="move_later">Move later</string>
+    <string name="remove_from_group">Remove from group</string>
+    <string name="edit_favorite">Edit favorite</string>
+    <string name="rename_group">Rename group</string>
+    <item name="move_earlier_action" type="id"/>
+    <item name="move_later_action" type="id"/>
+    <item name="edit_item_action" type="id"/>
+    <string name="match_phone_wallpaper">Match phone wallpaper</string>
+    <string name="choose_folder_icon">Choose folder icon</string>
+    <string name="folder_icons">Folder icons</string>
+    <string name="icon_selected">Selected</string>
+</resources>
