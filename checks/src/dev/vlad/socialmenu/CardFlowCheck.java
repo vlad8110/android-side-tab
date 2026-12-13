@@ -5,6 +5,7 @@ public final class CardFlowCheck extends Instrumentation {
  void check(boolean ok,String text){if(!ok)throw new AssertionError(text);results.add(text);}
  void await(BooleanSupplier predicate,String text){long until=SystemClock.elapsedRealtime()+8000;while(SystemClock.elapsedRealtime()<until){if(predicate.getAsBoolean()){results.add(text);return;}SystemClock.sleep(100);}throw new AssertionError(text);}
  boolean text(View v,String value){if(v instanceof TextView&&value.equals(((TextView)v).getText().toString()))return true;if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++)if(text(g.getChildAt(i),value))return true;}return false;}
+ String texts(View v){String s=v instanceof TextView?((TextView)v).getText().toString()+" | ":"";if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)s+=texts(((ViewGroup)v).getChildAt(i));return s;}
  void command(int id,int number,boolean ongoing,String mode){getTargetContext().sendBroadcast(new Intent().setClassName(TEST,TEST+".CommandReceiver").putExtra("id",id).putExtra("number",number).putExtra("ongoing",ongoing).putExtra("mode",mode));}
  public void onCreate(Bundle b){super.onCreate(b);start();}
  public void onStart(){Bundle out=new Bundle();try{
@@ -27,7 +28,7 @@ public final class CardFlowCheck extends Instrumentation {
   await(()->NotificationTracker.count(TEST)==0,"Opening app outside card clears badge through usage events");
   command(901,0,false,"cancel");command(902,0,false,"cancel");command(903,0,false,"cancel");command(904,0,false,"cancel");
   out.putString("stream","PASS\n"+String.join("\n",results)+"\n");finish(-1,out);
- }catch(Throwable e){out.putString("stream","FAILED "+e+"\nCompleted: "+results);finish(0,out);}finally{
-  getTargetContext().startActivity(getTargetContext().getPackageManager().getLaunchIntentForPackage("com.openai.chatgpt").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+ }catch(Throwable e){out.putString("stream","FAILED "+e+"\nCompleted: "+results+"\nCounts: "+NotificationTracker.counts+"\nRows: "+(MenuActivity.activeMenu.get()==null?"none":texts(MenuActivity.activeMenu.get().getWindow().getDecorView())));finish(0,out);}finally{
+  Intent back=getTargetContext().getPackageManager().getLaunchIntentForPackage("com.openai.chatgpt");if(back!=null)getTargetContext().startActivity(back.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
  }}
 }

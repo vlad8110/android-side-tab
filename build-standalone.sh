@@ -6,10 +6,10 @@ source "$SIDE_TAB_ROOT/tools/env.sh"
 mkdir -p release
 python3 - <<'PY'
 import xml.etree.ElementTree as E
-A='{http://schemas.android.com/apk/res/android}';E.register_namespace('android',A);tree=E.parse('app/AndroidManifest.xml');root=tree.getroot();root.set(A+'versionCode','13');root.set(A+'versionName','2.7-android')
-E.SubElement(root,'uses-permission',{A+'name':'android.permission.POST_NOTIFICATIONS'})
-E.SubElement(root,'supports-screens',{A+'smallScreens':'true',A+'normalScreens':'true',A+'largeScreens':'true',A+'xlargeScreens':'true',A+'anyDensity':'true'})
-app=root.find('application');app.set(A+'label','Side Tab');app.set(A+'theme','@style/TabletPopupTheme');app.set(A+'debuggable','false');app.set(A+'icon','@mipmap/side_tab_launcher');app.set(A+'roundIcon','@mipmap/side_tab_launcher');app.set(A+'resizeableActivity','true')
+A='{http://schemas.android.com/apk/res/android}';E.register_namespace('android',A);E.register_namespace('tools','http://schemas.android.com/tools');tree=E.parse('app/AndroidManifest.xml');root=tree.getroot()
+root.insert(1,E.Element('uses-permission',{A+'name':'android.permission.POST_NOTIFICATIONS'}))
+root.insert(2,E.Element('supports-screens',{A+'smallScreens':'true',A+'normalScreens':'true',A+'largeScreens':'true',A+'xlargeScreens':'true',A+'anyDensity':'true'}))
+app=root.find('application');app.set(A+'label','Side Tab');app.set(A+'theme','@style/TabletPopupTheme');app.set(A+'icon','@mipmap/side_tab_launcher');app.set(A+'roundIcon','@mipmap/side_tab_launcher');app.set(A+'resizeableActivity','true')
 
 activity=E.SubElement(app,'activity',{A+'name':'.TabletSetupActivity',A+'exported':'true',A+'theme':'@style/TabletSetupTheme'})
 f=E.SubElement(activity,'intent-filter');E.SubElement(f,'action',{A+'name':'android.intent.action.MAIN'});E.SubElement(f,'category',{A+'name':'android.intent.category.LAUNCHER'})

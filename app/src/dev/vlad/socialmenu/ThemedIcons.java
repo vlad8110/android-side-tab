@@ -9,6 +9,7 @@ final class ThemedIcons {
  private static final android.util.LruCache<String,Bitmap> cache=new android.util.LruCache<String,Bitmap>(4*1024*1024){protected int sizeOf(String key,Bitmap bitmap){return bitmap.getByteCount();}};
  static void clear(){cache.evictAll();}
  static final int BACKGROUND=0xff202020,FOREGROUND=0xffc4c4c4;
+ @android.annotation.SuppressLint("DiscouragedApi") // Optional third-party icon packs expose names, not this app's generated resource IDs.
  static Drawable lawnchair(Context c,String pkg){try{
   Resources res=c.getPackageManager().getResourcesForApplication("app.lawnchair.lawnicons.play");int id=res.getIdentifier("appfilter","xml","app.lawnchair.lawnicons.play");if(id==0)return null;
   try(XmlResourceParser xml=res.getXml(id)){while(xml.next()!=XmlPullParser.END_DOCUMENT)if(xml.getEventType()==XmlPullParser.START_TAG&&"item".equals(xml.getName())){

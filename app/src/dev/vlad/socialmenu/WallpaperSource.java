@@ -1,13 +1,67 @@
 package dev.vlad.socialmenu;
-import android.app.WallpaperManager;import android.content.*;import android.graphics.*;import android.os.*;import android.system.*;import java.util.concurrent.*;import java.lang.ref.WeakReference;import java.util.*;
+
+import android.app.WallpaperColors;
+import android.app.WallpaperManager;
+import android.content.Context;
+import android.graphics.*;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.AtomicFile;
+import java.io.*;
+import java.lang.ref.WeakReference;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
+
+/** Only a user-selected, downscaled image is stored. System wallpaper pixels are never read. */
 final class WallpaperSource {
- private static final ExecutorService worker=Executors.newSingleThreadExecutor();private static final Handler main=new Handler(Looper.getMainLooper());private static final List<WeakReference<WallpaperCard>> cards=new ArrayList<>();private static volatile Bitmap cached;private static int loadedId=-1;private static String loadedConfiguration="";private static boolean initialized;
- static synchronized void register(Context context,WallpaperCard card){cards.removeIf(reference->reference.get()==null);cards.add(new WeakReference<>(card));if(cached==null)cached=BitmapFactory.decodeResource(context.getResources(),R.drawable.card_wallpaper);initialize(context.getApplicationContext());request(context,false);}
+ private static final ExecutorService worker=Executors.newSingleThreadExecutor();
+ private static final Handler main=new Handler(Looper.getMainLooper());
+ private static final List<WeakReference<WallpaperCard>> cards=new ArrayList<>();
+ private static volatile Bitmap cached;
+ private static volatile int tint=0xff181818;
+ private static boolean initialized,loaded;
+
+ private static AtomicFile image(Context context){return new AtomicFile(new File(context.getNoBackupFilesDir(),"card-background.png"));}
+ static boolean hasImage(Context context){return image(context).getBaseFile().isFile();}
  static Bitmap current(){return cached;}
- private static synchronized void initialize(Context context){if(initialized)return;initialized=true;WallpaperManager manager=WallpaperManager.getInstance(context);manager.addOnColorsChangedListener((colors,which)->{if((which&WallpaperManager.FLAG_SYSTEM)!=0)request(context,true);},main);context.registerReceiver(new BroadcastReceiver(){public void onReceive(Context c,Intent intent){request(context,true);}},new IntentFilter(Intent.ACTION_WALLPAPER_CHANGED),Context.RECEIVER_NOT_EXPORTED);}
- static void request(Context context,boolean force){if(TabletAppearance.monochrome(context))return;Context app=context.getApplicationContext();worker.execute(()->load(app,force));}
- private static void load(Context context,boolean force){if(!Environment.isExternalStorageManager())return;WallpaperManager manager=WallpaperManager.getInstance(context);int id=manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM);android.content.res.Configuration configuration=context.getResources().getConfiguration();String size=configuration.screenWidthDp+":"+configuration.screenHeightDp+":"+configuration.orientation;if(!force&&id==loadedId&&size.equals(loadedConfiguration))return;
-  try(ParcelFileDescriptor descriptor=manager.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)){if(descriptor==null)return;BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;BitmapFactory.decodeFileDescriptor(descriptor.getFileDescriptor(),null,options);Os.lseek(descriptor.getFileDescriptor(),0,OsConstants.SEEK_SET);options.inSampleSize=sampleSize(options.outWidth,options.outHeight,2048);options.inJustDecodeBounds=false;Bitmap bitmap=BitmapFactory.decodeFileDescriptor(descriptor.getFileDescriptor(),null,options);if(bitmap==null)return;cached=bitmap;loadedId=id;loadedConfiguration=size;context.getSharedPreferences("wallpaper-state",0).edit().putInt("loadedId",id).putString("configuration",size).putString("source","system-wallpaper").putLong("refreshedAt",System.currentTimeMillis()).remove("lastError").apply();main.post(()->{synchronized(WallpaperSource.class){Iterator<WeakReference<WallpaperCard>> iterator=cards.iterator();while(iterator.hasNext()){WallpaperCard card=iterator.next().get();if(card==null)iterator.remove();else card.invalidateSelf();}}});}catch(Exception e){context.getSharedPreferences("wallpaper-state",0).edit().putString("lastError",e.getClass().getSimpleName()).apply();}
+ static int color(){return tint;}
+ static boolean solidDark(Context context){return TabletAppearance.monochrome(context)||context.getSharedPreferences("appearance",0).getBoolean("solid-dark",false);}
+ static synchronized void register(Context context,WallpaperCard card){
+  cards.removeIf(reference->reference.get()==null);cards.add(new WeakReference<>(card));
+  initialize(context.getApplicationContext());request(context,false);
  }
- static int sampleSize(int width,int height,int maximum){int sample=1;while(Math.max(width,height)/sample>maximum)sample*=2;return sample;}
+ private static synchronized void initialize(Context context){
+  if(initialized)return;initialized=true;
+  try{WallpaperManager.getInstance(context).addOnColorsChangedListener((colors,which)->{if((which&WallpaperManager.FLAG_SYSTEM)!=0)request(context,true);},main);}catch(RuntimeException ignored){/* Devices without wallpaper support keep the dark fallback. */}
+ }
+ static void request(Context context,boolean force){
+  Context app=context.getApplicationContext();initialize(app);
+  worker.execute(()->{
+   if(loaded&&!force)return;
+   try{WallpaperColors colors=WallpaperManager.getInstance(app).getWallpaperColors(WallpaperManager.FLAG_SYSTEM);tint=colors==null?0xff181818:darkTint(colors.getPrimaryColor().toArgb());}catch(RuntimeException ignored){tint=0xff181818;}
+   if(!loaded){try(InputStream stream=image(app).openRead()){cached=BitmapFactory.decodeStream(stream);}catch(IOException ignored){cached=null;}loaded=true;}
+   invalidate();
+  });
+ }
+ private static int darkTint(int color){return Color.rgb(Math.round(24*.82f+Color.red(color)*.18f),Math.round(24*.82f+Color.green(color)*.18f),Math.round(24*.82f+Color.blue(color)*.18f));}
+ static void choose(Context context,Uri uri,Consumer<Boolean> done){
+  Context app=context.getApplicationContext();worker.execute(()->{
+   AtomicFile file=image(app);FileOutputStream stream=null;boolean success=false;
+   try{
+    Bitmap bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(app.getContentResolver(),uri),(decoder,info,source)->{
+     int width=info.getSize().getWidth(),height=info.getSize().getHeight();float scale=Math.min(1f,1024f/Math.max(width,height));
+     decoder.setTargetSize(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)));decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
+    });
+    stream=file.startWrite();if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,stream))throw new IOException("Image encoding failed");file.finishWrite(stream);stream=null;
+    cached=bitmap;loaded=true;success=true;invalidate();
+   }catch(IOException|RuntimeException e){if(stream!=null)file.failWrite(stream);}
+   boolean saved=success;main.post(()->done.accept(saved));
+  });
+ }
+ static void remove(Context context,Runnable done){
+  Context app=context.getApplicationContext();worker.execute(()->{image(app).delete();cached=null;loaded=true;request(app,true);main.post(done);});
+ }
+ private static void invalidate(){main.post(()->{synchronized(WallpaperSource.class){cards.removeIf(reference->reference.get()==null);for(WeakReference<WallpaperCard> reference:cards){WallpaperCard card=reference.get();if(card!=null)card.invalidateSelf();}}});}
 }

@@ -2,6 +2,8 @@ package dev.vlad.socialmenu;
 import java.util.*;
 /** Retains local alert metadata and previews until the app is opened. */
 final class NotificationLedger {
+ // Overflow is left in Android, never discarded. Existing saved alerts and updates remain intact.
+ static final int MAX_CAPTURED_ALERTS=256;
  static final class Entry {
   final NotificationCounter.Item item;final long posted,snoozedUntil;final String title,body;
   Entry(NotificationCounter.Item item,long posted){this(item,posted,"","");}
@@ -20,7 +22,7 @@ final class NotificationLedger {
  Map<String,Entry> previews(){return previews(System.currentTimeMillis());}
  Map<String,Entry> previews(long now){Map<String,Entry> result=new HashMap<>();for(Entry e:retained.values()){if(e.snoozedUntil>now)continue;Entry old=result.get(e.item.pkg);if(old==null||(old.item.summary&&!e.item.summary)||(old.item.summary==e.item.summary&&(e.posted>old.posted||(e.posted==old.posted&&e.item.key.compareTo(old.item.key)>0))))result.put(e.item.pkg,e);}return result;}
  boolean post(NotificationCounter.Item item,long posted){return post(item,posted,"","");}
- boolean post(NotificationCounter.Item item,long posted,String title,String body){if(!allApps&&!managed.contains(item.pkg))return false;if(item.persistent){retained.remove(item.key);return false;}if(posted>opened.getOrDefault(item.pkg,0L)&&(retained.get(item.key)==null||retained.get(item.key).posted<=posted))retained.put(item.key,new Entry(item,posted,bounded(title,256),bounded(body,2000),retained.containsKey(item.key)&&retained.get(item.key).posted==posted?retained.get(item.key).snoozedUntil:0));return true;}
+ boolean post(NotificationCounter.Item item,long posted,String title,String body){if(!allApps&&!managed.contains(item.pkg))return false;if(item.persistent){retained.remove(item.key);return false;}if(!retained.containsKey(item.key)&&retained.size()>=MAX_CAPTURED_ALERTS&&posted>opened.getOrDefault(item.pkg,0L))return false;if(posted>opened.getOrDefault(item.pkg,0L)&&(retained.get(item.key)==null||retained.get(item.key).posted<=posted))retained.put(item.key,new Entry(item,posted,bounded(title,256),bounded(body,2000),retained.containsKey(item.key)&&retained.get(item.key).posted==posted?retained.get(item.key).snoozedUntil:0));return true;}
  static String bounded(String value,int limit){return value==null?"":value.substring(0,Math.min(limit,value.length()));}
  void opened(String pkg,long time){if((!allApps&&!managed.contains(pkg))||time<=opened.getOrDefault(pkg,0L))return;opened.put(pkg,time);retained.values().removeIf(e->e.item.pkg.equals(pkg)&&e.posted<=time);}
  Map<String,Integer> counts(){return counts(System.currentTimeMillis());}

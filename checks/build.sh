@@ -3,6 +3,7 @@ set -euo pipefail
 cd -- "${0:A:h}"
 SIDE_TAB_ROOT="${PWD:h}"
 source "$SIDE_TAB_ROOT/tools/env.sh"
+rm -rf build/classes build/dex
 mkdir -p build/classes build/dex
 "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -o build/unsigned.apk
 javac --release 8 -cp "$JAR:../build/classes" -d build/classes src/dev/vlad/socialmenu/*.java

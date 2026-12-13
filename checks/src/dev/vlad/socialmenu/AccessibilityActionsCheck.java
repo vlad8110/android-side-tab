@@ -1,0 +1,15 @@
+package dev.vlad.socialmenu;
+import android.app.*;import android.content.*;import android.os.*;import android.view.*;import android.view.accessibility.*;import java.util.*;
+/** Regression: reorder and edit/remove must be possible without a drag gesture. */
+public final class AccessibilityActionsCheck extends Instrumentation {
+ View find(View v,String desc){if(desc.equals(v.getContentDescription()))return v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){View f=find(((ViewGroup)v).getChildAt(i),desc);if(f!=null)return f;}return null;}
+ void action(View view,String label){if(view==null)throw new AssertionError("Missing item for "+label);for(AccessibilityNodeInfo.AccessibilityAction a:view.createAccessibilityNodeInfo().getActionList())if(a.getLabel()!=null&&label.contentEquals(a.getLabel())){if(!view.performAccessibilityAction(a.getId(),null))throw new AssertionError("Action failed: "+label);return;}throw new AssertionError("Missing accessible action: "+label);}
+ public void onCreate(Bundle b){super.onCreate(b);start();}
+ public void onStart(){Bundle out=new Bundle();try{
+  Context c=getTargetContext();c.getSharedPreferences("card-apps",0).edit().putString("social","[{\"label\":\"Settings\",\"package\":\"com.android.settings\"},{\"label\":\"Fixture\",\"package\":\"dev.vlad.cardnotificationtest\"}]").commit();
+  MenuActivity group=(MenuActivity)startActivitySync(new Intent(c,MenuActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();runOnMainSync(()->{action(find(group.getWindow().getDecorView(),"Fixture"),"Move earlier");if(!group.choices().get(0).pkg.equals("dev.vlad.cardnotificationtest"))throw new AssertionError("Accessible group-app reorder not saved");action(find(group.getWindow().getDecorView(),"Fixture"),"Remove from group");});waitForIdleSync();
+  runOnMainSync(()->{if(group.renameDialog==null||!group.renameDialog.isShowing())throw new AssertionError("Removal confirmation unavailable");group.renameDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();});waitForIdleSync();runOnMainSync(()->{if(group.choices().size()!=1)throw new AssertionError("Accessible removal not saved");group.finish();});
+  ShortcutMenuActivity hub=(ShortcutMenuActivity)startActivitySync(new Intent(c,ShortcutMenuActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();runOnMainSync(()->{action(find(hub.getWindow().getDecorView(),"Open Social & dating"),"Move later");if(!hub.groupOrder().get(1).equals("social"))throw new AssertionError("Accessible group reorder not saved");hub.favoriteSlot=1;hub.saveChoices(Collections.singletonList(new AppCatalog.Entry("Settings","com.android.settings")));hub.showMenu();action(find(hub.getWindow().getDecorView(),"Favorite 2: Settings"),"Move earlier");if(hub.favorite(0)==null)throw new AssertionError("Accessible favorite reorder not saved");hub.finish();});
+  out.putString("stream","PASS accessible group-app, group and favorite reordering/removal entry\n");finish(-1,out);
+ }catch(Throwable e){out.putString("stream","FAILED "+e);finish(0,out);}}
+}

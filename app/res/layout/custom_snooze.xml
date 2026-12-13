@@ -1,4 +1,4 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal">
- <DatePicker android:tag="snooze_date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:datePickerMode="spinner" android:calendarViewShown="false" android:contentDescription="Return date" />
- <TimePicker android:tag="snooze_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:timePickerMode="spinner" android:contentDescription="Return time" />
+ <DatePicker android:tag="snooze_date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:datePickerMode="spinner" android:calendarViewShown="false" android:contentDescription="@string/return_date" />
+ <TimePicker android:tag="snooze_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:timePickerMode="spinner" android:contentDescription="@string/return_time" />
 </LinearLayout>
