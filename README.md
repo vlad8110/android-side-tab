@@ -57,7 +57,7 @@ MacroDroid configures the trigger (hold, double press or another supported actio
 
 Back from a group, recent history or notification list opens the main panel. Back from the picker cancels selection; Back inside notification snoozing steps through the existing snooze screens. Back on the main panel or a tap outside closes the panel. Launching an app closes all cards. Group cards preserve their stored membership and ordering; new Favorites are stored separately.
 
-Run `NavigationCheck`, `NavigationEdgesCheck`, `CardRenameCheck`, `WallpaperCheck`, `InlineSnoozeCheck`, `CustomSnoozeCheck` and `CardFlowCheck` on a dedicated emulator. Live notification checks need the notification fixture, listener/usage permissions and a listener rebind after instrumentation restarts the app. Some older tablet-layout checks describe the superseded 1.4 tablet UI.
+Run `DragOrderCheck`, `NavigationCheck`, `NavigationEdgesCheck`, `CardRenameCheck`, `WallpaperCheck`, `InlineSnoozeCheck`, `CustomSnoozeCheck` and `CardFlowCheck` on a dedicated emulator. Live notification checks need the notification fixture, listener/usage permissions and a listener rebind after instrumentation restarts the app. Some older tablet-layout checks describe the superseded 1.4 tablet UI.
 
 ### Verification on December 12, 2026
 
@@ -76,3 +76,5 @@ Version 2.3 applies the approved smoked-glass design: wallpaper under a transluc
 Version 2.4 darkens only the wallpaper surface with a 90% black overlay. App icon rendering, bright text, badges and navigation remain unchanged.
 
 Version 2.5 shows the phone wallpaper with only a 20% neutral black tint. Borders, dividers, headings and placeholder surfaces use neutral grays instead of green-tinted colors; app icons stay unchanged. Wallpaper access in setup is required to read the current phone wallpaper.
+
+Version 2.6: hold and drag the three group icons to rearrange them; Notifications stays at the far right. Hold and drag Favorites onto another favorite or an empty slot. Both orders persist independently. Rename a group inside its card; use the edit control beside Favorites to change or remove an app. Button mappings and notification handling are unchanged.
