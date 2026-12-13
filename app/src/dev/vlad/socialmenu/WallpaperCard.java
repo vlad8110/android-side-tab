@@ -6,7 +6,7 @@ import android.graphics.drawable.Drawable;
 
 final class WallpaperCard extends Drawable {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final boolean usePhoto, matchTint;
+    private final boolean usePhoto, floatingMatch;
     final boolean systemWallpaper, solidDark;
     private final float radius, stroke;
 
@@ -17,8 +17,7 @@ final class WallpaperCard extends Drawable {
         solidDark = TabletAppearance.monochrome(context) || mode == WallpaperSource.Mode.SOLID;
         boolean match = mode == WallpaperSource.Mode.MATCH;
         usePhoto = !solidDark && !match;
-        // Android cannot show the system wallpaper behind an overlay on another app.
-        matchTint = floating && match;
+        floatingMatch = floating && match;
         systemWallpaper = !floating && !solidDark && match && WallpaperSource.supported(context);
         if (!solidDark && !systemWallpaper) WallpaperSource.register(context, this);
         stroke = context.getResources().getDisplayMetrics().density;
@@ -34,10 +33,11 @@ final class WallpaperCard extends Drawable {
         Bitmap photo = usePhoto ? WallpaperSource.current() : null;
         if (solidDark) canvas.drawColor(0xff181818);
         else if (systemWallpaper) canvas.drawColor(0xaa000000);
+        else if (floatingMatch) WallpaperSource.drawMatch(canvas, bounds, paint);
         else {
             int tint = WallpaperSource.color();
             // Keep only a trace of Android's wallpaper colors on the black default card.
-            canvas.drawColor(photo == null && !matchTint
+            canvas.drawColor(photo == null
                     ? Color.rgb(Color.red(tint)/12, Color.green(tint)/12, Color.blue(tint)/12)
                     : tint);
         }

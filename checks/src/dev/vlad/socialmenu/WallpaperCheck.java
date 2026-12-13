@@ -12,6 +12,12 @@ import java.util.function.BooleanSupplier;
 
 /** Covers cancel, import, private scaled persistence, invalid input, style overrides and removal. */
 public final class WallpaperCheck extends Instrumentation {
+ // Dynamic wallpaper colors can recreate setup while the picker is returning.
+ private volatile TabletSetupActivity setup;
+ @Override public void callActivityOnResume(Activity activity){
+  super.callActivityOnResume(activity);
+  if(activity instanceof TabletSetupActivity)setup=(TabletSetupActivity)activity;
+ }
  View find(View v,String text){if(v instanceof TextView&&text.equals(((TextView)v).getText().toString()))return v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){View f=find(((ViewGroup)v).getChildAt(i),text);if(f!=null)return f;}return null;}
  void check(boolean ok,String text){if(!ok)throw new AssertionError(text);}
  void await(BooleanSupplier test,String why){long end=SystemClock.elapsedRealtime()+8000;while(SystemClock.elapsedRealtime()<end){if(test.getAsBoolean())return;SystemClock.sleep(40);}throw new AssertionError(why);}
@@ -94,7 +100,7 @@ public final class WallpaperCheck extends Instrumentation {
   WallpaperSource.request(context,true);await(()->WallpaperSource.current()==null,"No image on fresh install");check(Color.alpha(WallpaperSource.color())==255,"Opaque color/dark fallback without image");
   checkDefault(context);
   Bitmap system=Bitmap.createBitmap(128,128,Bitmap.Config.ARGB_8888);system.eraseColor(Color.RED);getUiAutomation().adoptShellPermissionIdentity();try{WallpaperManager.getInstance(context).setBitmap(system);}finally{getUiAutomation().dropShellPermissionIdentity();}await(()->Color.red(WallpaperSource.color())>Color.blue(WallpaperSource.color())+10,"Permission-free fallback follows red wallpaper colors");
-  TabletSetupActivity setup=(TabletSetupActivity)startActivitySync(new Intent(context,TabletSetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();
+  startActivitySync(new Intent(context,TabletSetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();
   runOnMainSync(()->{check(find(setup.getWindow().getDecorView(),"Choose background")!=null,"Choose background available");check(find(setup.getWindow().getDecorView(),"Remove background")!=null,"Remove background available");});
   toggle(setup,"Match phone wallpaper");checkSwitches(setup,true,false);
   toggle(setup,"Solid dark cards");checkSwitches(setup,false,true);

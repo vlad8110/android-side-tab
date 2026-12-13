@@ -5,7 +5,8 @@ SIDE_TAB_ROOT="${PWD:h}"
 source "$SIDE_TAB_ROOT/tools/env.sh"
 rm -rf build/classes build/dex
 mkdir -p build/classes build/dex
-"$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -o build/unsigned.apk
+"$BT/aapt2" compile --dir res -o build/resources.zip
+"$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -o build/unsigned.apk build/resources.zip
 javac --release 8 -cp "$JAR:../build/classes" -d build/classes src/dev/vlad/socialmenu/*.java
 "$BT/d8" --min-api 33 --lib "$JAR" --classpath ../build/classes --output build/dex build/classes/dev/vlad/socialmenu/*.class
 (cd build/dex && zip -q -j ../unsigned.apk classes.dex)

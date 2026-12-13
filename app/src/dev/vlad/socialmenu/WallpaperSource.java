@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.AtomicFile;
+import android.widget.TextView;
 import java.io.*;
 import java.lang.ref.WeakReference;
 import java.util.*;
@@ -21,6 +22,9 @@ final class WallpaperSource {
  private static final Handler main=new Handler(Looper.getMainLooper());
  private static final List<WeakReference<WallpaperCard>> cards=new ArrayList<>();
  private static volatile Bitmap cached;
+ private static volatile WallpaperArtwork artwork;
+ private static volatile WallpaperColors palette;
+ private static WeakReference<TextView> status=new WeakReference<>(null);
  private static volatile int tint=0xff181818;
  private static boolean initialized,loaded;
 
@@ -28,6 +32,25 @@ final class WallpaperSource {
  static boolean hasImage(Context context){return image(context).getBaseFile().isFile();}
  static Bitmap current(){return cached;}
  static int color(){return tint;}
+ static Bitmap matchingImage(){
+  WallpaperArtwork active=artwork;
+  return active==null?null:active.bitmap;
+ }
+ static void showStatus(TextView label){
+  status=new WeakReference<>(label);
+  request(label.getContext(),true);
+ }
+ private static void updateStatus(){
+  TextView label=status.get();
+  if(label==null)return;
+  Context context=label.getContext();
+  Mode mode=mode(context);
+  if(TabletAppearance.monochrome(context))label.setText(R.string.background_mono);
+  else if(mode==Mode.SOLID)label.setText(R.string.background_solid);
+  else if(mode!=Mode.MATCH)label.setText(hasImage(context)?R.string.background_fixed:R.string.background_default);
+  else label.setText(artwork!=null?R.string.background_shared
+      :palette!=null?R.string.background_colors:R.string.background_unavailable);
+ }
  enum Mode { PHOTO_OR_DEFAULT, MATCH, SOLID }
 
  static Mode mode(Context context){
@@ -45,13 +68,14 @@ final class WallpaperSource {
   context.getSharedPreferences("appearance",0).edit()
       .putBoolean("match-wallpaper",mode==Mode.MATCH)
       .putBoolean("solid-dark",mode==Mode.SOLID).apply();
+  request(context,true);
  }
  static boolean supported(Context context){
   try{return WallpaperManager.getInstance(context).isWallpaperSupported();}catch(RuntimeException ignored){return false;}
  }
  static synchronized void register(Context context,WallpaperCard card){
   cards.removeIf(reference->reference.get()==null);cards.add(new WeakReference<>(card));
-  initialize(context.getApplicationContext());request(context,false);
+  request(context,mode(context)==Mode.MATCH);
  }
  private static synchronized void initialize(Context context){
   if(initialized)return;initialized=true;
@@ -61,7 +85,9 @@ final class WallpaperSource {
   Context app=context.getApplicationContext();initialize(app);
   worker.execute(()->{
    if(loaded&&!force)return;
-   try{WallpaperColors colors=WallpaperManager.getInstance(app).getWallpaperColors(WallpaperManager.FLAG_SYSTEM);tint=colors==null?0xff181818:darkTint(colors.getPrimaryColor().toArgb());}catch(RuntimeException ignored){tint=0xff181818;}
+   artwork=mode(app)==Mode.MATCH&&!TabletAppearance.monochrome(app)?WallpaperArtwork.refresh(app,artwork):null;
+   try{palette=WallpaperManager.getInstance(app).getWallpaperColors(WallpaperManager.FLAG_SYSTEM);}catch(RuntimeException ignored){palette=null;}
+   tint=palette==null?0xff181818:darkTint(palette.getPrimaryColor().toArgb());
    if(!loaded){try(InputStream stream=image(app).openRead()){cached=BitmapFactory.decodeStream(stream);}catch(IOException ignored){cached=null;}loaded=true;}
    invalidate();
   });
@@ -84,5 +110,20 @@ final class WallpaperSource {
  static void remove(Context context,Runnable done){
   Context app=context.getApplicationContext();worker.execute(()->{image(app).delete();cached=null;loaded=true;request(app,true);main.post(done);});
  }
- private static void invalidate(){main.post(()->{synchronized(WallpaperSource.class){cards.removeIf(reference->reference.get()==null);for(WeakReference<WallpaperCard> reference:cards){WallpaperCard card=reference.get();if(card!=null)card.invalidateSelf();}}});}
+ static void drawMatch(Canvas canvas, RectF bounds, Paint paint){
+  Bitmap shared=matchingImage();
+  WallpaperColors colors=palette;
+  canvas.drawColor(tint);
+  if(shared!=null){
+   canvas.drawBitmap(shared,null,bounds,paint);
+   if(colors==null||(colors.getColorHints()&WallpaperColors.HINT_SUPPORTS_DARK_THEME)==0)
+    canvas.drawColor(0x88000000);
+  }else if(colors!=null&&colors.getSecondaryColor()!=null){
+   int bottom=darkTint(colors.getSecondaryColor().toArgb());
+   paint.setShader(new LinearGradient(0,bounds.top,0,bounds.bottom,tint,bottom,Shader.TileMode.CLAMP));
+   canvas.drawRect(bounds,paint);
+   paint.setShader(null);
+  }
+ }
+ private static void invalidate(){main.post(()->{updateStatus();synchronized(WallpaperSource.class){cards.removeIf(reference->reference.get()==null);for(WeakReference<WallpaperCard> reference:cards){WallpaperCard card=reference.get();if(card!=null)card.invalidateSelf();}}});}
 }

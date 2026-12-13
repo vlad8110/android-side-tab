@@ -17,6 +17,16 @@
     <item name="edit_item_action" type="id"/>
     <string name="keep_app_visible">Keep current app visible</string>
     <string name="match_phone_wallpaper">Match phone wallpaper</string>
+    <string name="background_mono">Monochrome hides the background.</string>
+    <string name="background_solid">Solid dark cards are on.</string>
+    <string name="background_fixed">Saved photo. It stays the same when your wallpaper changes.</string>
+    <string name="background_default">Dark default. Matching is off.</string>
+    <string name="background_shared">Floating cards follow the active wallpaper’s shared image.</string>
+    <string name="background_colors">Floating cards use colors only. No shared image is available.</string>
+    <string name="background_unavailable">No image or colors available. Floating cards use solid dark.</string>
+    <string name="background_checking">Checking card background…</string>
+    <string name="background_help">Match follows the home wallpaper. Floating cards use shared artwork when available, otherwise wallpaper colors. Full screen shows the wallpaper directly. Turn both switches off to restore your saved photo or dark default.</string>
+    <string name="background_pick_help">Use a fixed photo. Saving it turns off matching and solid dark. No storage permission is needed.</string>
     <string name="choose_folder_icon">Choose folder icon</string>
     <string name="folder_icons">Folder icons</string>
     <string name="icon_selected">Selected</string>

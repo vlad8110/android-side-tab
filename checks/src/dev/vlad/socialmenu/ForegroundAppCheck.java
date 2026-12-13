@@ -176,9 +176,11 @@ public final class ForegroundAppCheck extends Instrumentation {
                     && !panel().getRootWindowInsets().isVisible(WindowInsets.Type.ime()),"Keyboard closed");
                 click("Choose folder icon");click("Back");click("Back");
                 click("Open Notifications");verify(original,color);click("Back");
+                await(()->find(panel(),"Open Notifications")!=null && panel().hasWindowFocus(),
+                        "Main card must regain focus before dismissal");
                 if(match)shell("input tap 12 300");
                 else shell("input keyevent KEYCODE_BACK");
-                await(()->panel()==null,"Back or outside tap must close the card");
+                await(()->panel()==null,(match?"Outside tap":"Back")+" must close the card");
                 verify(original,color);
                 await(()->EdgeTabService.running.get().handle.isShown(),"Handle returns after dismissal");
             }

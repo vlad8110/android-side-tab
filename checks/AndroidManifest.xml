@@ -25,5 +25,13 @@
   <instrumentation android:name="dev.vlad.socialmenu.RecentFlowCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <instrumentation android:name="dev.vlad.socialmenu.SettingsBackupCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <instrumentation android:name="dev.vlad.socialmenu.ForegroundAppCheck" android:targetPackage="dev.vlad.socialmenu"/>
-  <application android:label="Temporary card checks" android:allowBackup="false"/>
+  <instrumentation android:name="dev.vlad.socialmenu.FloatingWallpaperCheck" android:targetPackage="dev.vlad.socialmenu"/>
+  <application android:label="Temporary card checks" android:allowBackup="false">
+    <service android:name="dev.vlad.socialmenu.PatternWallpaper" android:exported="true"
+        android:permission="android.permission.BIND_WALLPAPER">
+      <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/></intent-filter>
+      <meta-data android:name="android.service.wallpaper" android:resource="@xml/pattern"/>
+      <meta-data android:name="dev.vlad.socialmenu.artwork" android:resource="@array/artwork"/>
+    </service>
+  </application>
 </manifest>

@@ -113,9 +113,12 @@ public final class TabletSetupActivity extends Activity {
   solid.setOnCheckedChangeListener(select);
   content.addView(match,new LinearLayout.LayoutParams(-1,dp(52)));
   content.addView(solid,new LinearLayout.LayoutParams(-1,dp(52)));
-  content.addView(text("Turning either switch on turns the other off. Leave both off for your saved photo or the dark default. Matching uses wallpaper colors on floating cards and the home wallpaper in full screen.",13,0xffb9c6cc));
+  TextView backgroundStatus=text(getString(R.string.background_checking),14,0xffa9dce7);
+  content.addView(backgroundStatus);
+  WallpaperSource.showStatus(backgroundStatus);
+  content.addView(text(getString(R.string.background_help),13,0xffb9c6cc));
   if(Build.VERSION.SDK_INT<34)content.addView(text("On Android 13, live wallpapers can receive touches on the panel while matching is on.",13,0xffb9c6cc));
-  action(content,"Choose background","Saving a private photo turns both switches off. No storage permission is needed.",this::chooseBackground);
+  action(content,"Choose background",getString(R.string.background_pick_help),this::chooseBackground);
   action(content,"Remove background",WallpaperSource.hasImage(this)?"Delete the saved photo. With both switches off, the dark default returns.":"No photo saved.",()->WallpaperSource.remove(this,()->{if(!isDestroyed())showSetup();}));
   Switch mono=new Switch(this);mono.setText(R.string.monochrome);mono.setTextColor(Color.WHITE);mono.setChecked(TabletAppearance.monochrome(this));mono.setOnCheckedChangeListener((button,checked)->{getSharedPreferences("appearance",0).edit().putBoolean("monochrome",checked).apply();showSetup();});content.addView(mono,new LinearLayout.LayoutParams(-1,dp(52)));
   if(mono.isChecked())content.addView(text("Monochrome hides the card background. Turn it off to see your selection.",13,0xffb9c6cc));

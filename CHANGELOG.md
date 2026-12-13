@@ -1,5 +1,11 @@
 # Release notes
 
+## 2.13-android — code 19
+
+- **Match phone wallpaper** follows artwork shared by the active home wallpaper on floating cards. Fold Wallpapers 2.1 supplies an image for each screen and orientation.
+- For wallpapers without shared artwork, the floating card follows Android’s wallpaper colors or stays dark if none are available. Full-screen matching still displays the system wallpaper.
+- Setup shows the active source. Matching keeps your saved photo and requires no new permission.
+
 ## 2.12-android — code 18
 
 - Turning on **Match phone wallpaper** turns off **Solid dark cards**, and vice versa. Both can be off to show the saved photo or dark default.

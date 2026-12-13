@@ -1,6 +1,6 @@
 # Android Side Tab
 
-A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.12-android (code 18)**.
+A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.13-android (code 19)**.
 
 - Four-column Social, Dev tools and Settings groups, with editable names, icons and membership.
 - Four Favorites above four Recent Apps. Notifications stays at the far right.
@@ -29,7 +29,11 @@ Signing is unchanged: builds use the configured keystore, or the existing ignore
 
 Turn **Keep current app visible** off for the full-screen backdrop. **Open shortcuts** in setup always previews this layout. The background fills the window with soft navy and burgundy shading, while the card stays clear of the system bars and display cutout. This mode covers the current app and can pause it. The running-tab notification opens the floating card.
 
-**Match phone wallpaper** tints the floating card with your home wallpaper colors. In full-screen mode it displays one continuous wallpaper across the screen, with a darker layer behind the controls. Android determines the crop for the display and orientation using [FLAG_SHOW_WALLPAPER](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SHOW_WALLPAPER). Turn matching off to return to your saved photo or the dark default. Matching is off by default. On Android 13, live wallpapers can receive panel touches in full-screen matching mode. Side Tab disables this on Android 14 and newer.
+**Match phone wallpaper** checks the active home wallpaper when a card opens, the display configuration changes, or Android reports a wallpaper color change. On a floating card it fits the complete shared image to the card. Fold Wallpapers 2.1 supplies inner and cover artwork for both orientations. Other wallpapers usually share only colors. In that case the card blends the primary and secondary colors, uses one tint for a single color, or stays dark if Android provides neither. Setup shows which source is active. Matching bypasses the saved photo without replacing it.
+
+A live wallpaper can opt in by declaring service metadata named `dev.vlad.socialmenu.artwork` pointing to an Android array of bitmap drawable references. Side Tab checks the active service via [WallpaperManager.getWallpaperInfo()](https://developer.android.com/reference/android/app/WallpaperManager#getWallpaperInfo()), selects the closest display aspect ratio from up to eight entries, and keeps a downsampled image in memory. The floating card does not mirror animations or read private wallpaper files.
+
+In full-screen mode matching displays one continuous wallpaper across the screen, with a darker layer behind the controls. Android determines the crop for the display and orientation using [FLAG_SHOW_WALLPAPER](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SHOW_WALLPAPER). Turn matching off to return to your saved photo or the dark default. Matching is off by default. On Android 13, live wallpapers can receive panel touches in full-screen matching mode. Side Tab disables this on Android 14 and newer.
 
 **Match phone wallpaper** and **Solid dark cards** are mutually exclusive. Turning either on turns the other off. Turn both off to use your saved photo or the dark default. If an older installation or backup has both on, Side Tab keeps Solid dark cards because that was the visible style. **Monochrome** independently hides the background without deleting your photo.
 
@@ -70,12 +74,12 @@ Use disposable emulators only. The runner clears app data and installs a test-on
 ./tools/lint.sh
 for serial in emulator-5580 emulator-5582; do
   python3 checks/run.py --serial "$serial"
-  python3 checks/run.py --serial "$serial" --portrait --only ForegroundAppCheck WallpaperCheck NavigationCheck PhotoPickerFlowCheck DragOrderCheck NotificationPreviewCheck SnoozeLayoutCheck
-  python3 checks/run.py --serial "$serial" --landscape --only ForegroundAppCheck SnoozeLayoutCheck NotificationPreviewCheck NavigationCheck WallpaperCheck PhotoPickerFlowCheck FolderIconCheck SettingsBackupCheck RecentFlowCheck InlineSnoozeCheck CustomSnoozeCheck DragOrderCheck
+  python3 checks/run.py --serial "$serial" --portrait --only ForegroundAppCheck WallpaperCheck FloatingWallpaperCheck NavigationCheck PhotoPickerFlowCheck DragOrderCheck NotificationPreviewCheck SnoozeLayoutCheck
+  python3 checks/run.py --serial "$serial" --landscape --only ForegroundAppCheck SnoozeLayoutCheck NotificationPreviewCheck NavigationCheck WallpaperCheck FloatingWallpaperCheck PhotoPickerFlowCheck FolderIconCheck SettingsBackupCheck RecentFlowCheck InlineSnoozeCheck CustomSnoozeCheck DragOrderCheck
 done
 ```
 
-The full suite has ten JVM test programs and 25 instrumentation entries. The runner resets permissions/state per entry and rebinds the listener after instrumentation restarts the process. Checks cover real notification capture/retention/snoozing, capacity overflow, navigation, native drag, accessibility actions, layout, style overrides, real photo-picker cancellation/selection and background persistence across process restart after deleting the original image. The foreground check verifies that the same app remains visible and resumed while navigating the floating card. Checks also cover full-screen default styling, system wallpaper changes and alignment across the card edge, folder icons, settings backup and restore, and actual recent-app launches with Usage Access off and on.
+The full suite has ten JVM test programs and 26 instrumentation entries. The runner resets permissions/state per entry and rebinds the listener after instrumentation restarts the process. Checks cover real notification capture/retention/snoozing, capacity overflow, navigation, native drag, accessibility actions, layout, style overrides, real photo-picker cancellation/selection and background persistence across process restart after deleting the original image. The foreground check verifies that the same app remains visible and resumed while navigating the floating card. Checks also cover floating artwork and fallback after replacing a live wallpaper, full-screen default styling, system wallpaper changes and alignment across the card edge, folder icons, settings backup and restore, and actual recent-app launches with Usage Access off and on.
 
 Results are written to ignored `checks/build/results/`; lint reports go to `build/reports/lint/`. Lint treats warnings as errors. The narrow exceptions are documented uses of SDK 36, user-enabled Usage Access, third-party icon resource lookup, and a GestureDetector that already calls `performClick`. The SDK-only photo picker uses the native Activity result callbacks; their deprecation is suppressed locally instead of adding AndroidX solely for that wrapper. Only Android 13 and 14 use the legacy edge-to-edge window setting. Drawable's required deprecated `getOpacity` override is also localized.
 
