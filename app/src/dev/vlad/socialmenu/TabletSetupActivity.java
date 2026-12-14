@@ -47,9 +47,11 @@ public final class TabletSetupActivity extends Activity {
  }
 
  private void notice(String message){Toast.makeText(getApplicationContext(),message,Toast.LENGTH_LONG).show();}
+ private void styleDialog(AlertDialog dialog){if(TabletAppearance.eInk(this))TabletAppearance.apply(this,dialog.getWindow().getDecorView());}
  private void fileError(String message){
   if(isDestroyed()||isFinishing()){notice(message);return;}
   backupDialog=new AlertDialog.Builder(this).setMessage(message).setPositiveButton(android.R.string.ok,null).show();
+  styleDialog(backupDialog);
  }
  private void confirmRestore(SettingsBackup backup){
   if(isDestroyed()||isFinishing()){notice("Restore cancelled. Choose the file again.");return;}
@@ -61,7 +63,7 @@ public final class TabletSetupActivity extends Activity {
         backup.restore(getApplicationContext());
         runOnUiThread(()->{
          EdgeTabService service=EdgeTabService.running.get();
-         if(service!=null)service.refreshPosition();
+         if(service!=null)service.refreshAppearance();
          NotificationTracker.membershipChanged();
          NotificationTracker.changed();
          if(!isDestroyed()&&!isFinishing())showSetup();
@@ -71,6 +73,7 @@ public final class TabletSetupActivity extends Activity {
         runOnUiThread(()->fileError("Could not finish restoring settings. Check available space and try again."));
        }
       })).show();
+  styleDialog(backupDialog);
  }
  @Override protected void onDestroy(){if(backupDialog!=null)backupDialog.dismiss();super.onDestroy();}
  @Override public void onCreate(Bundle state){super.onCreate(state);WallpaperSource.request(this,false);}
@@ -98,6 +101,7 @@ public final class TabletSetupActivity extends Activity {
    notice("Created "+title);
   }));
   dialog.show();
+  styleDialog(dialog);
  }
  void showSetup(){
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(0xff101820);scroll.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});
@@ -123,6 +127,37 @@ public final class TabletSetupActivity extends Activity {
   floating.setOnCheckedChangeListener((button,checked)->getSharedPreferences("appearance",0).edit().putBoolean("keep-app-visible",checked).apply());
   content.addView(floating,new LinearLayout.LayoutParams(-1,dp(52)));
   content.addView(text("While the tab is running, the edge and button shortcuts float over your app. Turn off for the full-screen backdrop. Button shortcuts that launch an activity can briefly pause your app.",13,0xffb9c6cc));
+  boolean eInk=TabletAppearance.eInk(this);
+  Switch ink=new Switch(this);
+  ink.setText(R.string.e_ink_mode);
+  ink.setTextColor(Color.WHITE);
+  ink.setChecked(eInk);
+  ink.setOnCheckedChangeListener((button,checked)->{
+   getSharedPreferences("appearance",0).edit().putBoolean(TabletAppearance.E_INK,checked).apply();
+   EdgeTabService service=EdgeTabService.running.get();
+   if(service!=null)service.refreshAppearance();
+   showSetup();
+  });
+  content.addView(ink,new LinearLayout.LayoutParams(-1,dp(52)));
+  content.addView(text(getString(R.string.e_ink_help),13,0xffb9c6cc));
+  if(!eInk)addBackgroundSettings(content);
+  content.addView(text("Settings backup",18,Color.WHITE));
+  content.addView(text("Save folders, icons, app choices, Favorites, appearance and tab position. The file is readable and contains app names. Photos, alerts, recent history and permissions stay on this device.",13,0xffb9c6cc));
+  action(content,"Back up settings","",()->settingsFile(BACKUP));
+  action(content,"Restore settings","Choose a Side Tab backup. Missing apps will appear when installed.",()->settingsFile(RESTORE));
+  action(content,"Lock-screen tab","Optional. Enable Side Tab on lock screen in Accessibility. Your normal unlock is still required before opening cards.",()->settings(Settings.ACTION_ACCESSIBILITY_SETTINGS,false));
+  action(content,"Running indicator","Optional. Allow this app’s notification so Android can display the running-tab indicator.",()->requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},101));
+  action(content,"App settings","Use Android App info for battery restrictions or Allow restricted settings if notification or accessibility access is blocked after installation.",()->settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,true));
+  action(content,"Stop side tab","",()->{getSharedPreferences("edge-tab",0).edit().putBoolean("enabled",false).apply();stopService(new Intent(this,EdgeTabService.class));showSetup();});
+  content.addView(text("Hold and drag group icons or Favorites to rearrange them. Inside a folder, tap its icon to choose a symbol or an app icon. Tap its name to rename it. Use the Favorites edit control to change or remove an app. Automatic uses the first available app icon or a plain folder when empty. Add four Favorites with +. Cards keep the same size, with four columns and Back navigation. Button mappings use MacroDroid Launch Activity: Social = MenuActivity, Dev tools = DevMenuActivity, Settings = SettingsMenuActivity, Notifications = NotificationsMenuActivity. Renaming a card does not change its button mapping.",13,0xffb9c6cc));
+  int position=setupScroll==null?0:setupScroll.getScrollY();
+  setupScroll=scroll;
+  TabletAppearance.apply(this,scroll);setContentView(scroll);scroll.requestApplyInsets();
+  TabletAppearance.paperSystemBars(getWindow(),eInk);
+  if(position>0)scroll.post(()->scroll.scrollTo(0,position));
+
+ }
+ private void addBackgroundSettings(LinearLayout content){
   Switch match=new Switch(this);match.setText(R.string.match_phone_wallpaper);match.setTextColor(Color.WHITE);
   Switch solid=new Switch(this);solid.setText(R.string.solid_dark_cards);solid.setTextColor(Color.WHITE);
   WallpaperSource.Mode mode=WallpaperSource.mode(this);
@@ -149,18 +184,5 @@ public final class TabletSetupActivity extends Activity {
   action(content,"Remove background",WallpaperSource.hasImage(this)?"Delete the saved photo. With both switches off, the dark default returns.":"No photo saved.",()->WallpaperSource.remove(this,()->{if(!isDestroyed())showSetup();}));
   Switch mono=new Switch(this);mono.setText(R.string.monochrome);mono.setTextColor(Color.WHITE);mono.setChecked(TabletAppearance.monochrome(this));mono.setOnCheckedChangeListener((button,checked)->{getSharedPreferences("appearance",0).edit().putBoolean("monochrome",checked).apply();showSetup();});content.addView(mono,new LinearLayout.LayoutParams(-1,dp(52)));
   if(mono.isChecked())content.addView(text("Monochrome hides the card background. Turn it off to see your selection.",13,0xffb9c6cc));
-  content.addView(text("Settings backup",18,Color.WHITE));
-  content.addView(text("Save folders, icons, app choices, Favorites, appearance and tab position. The file is readable and contains app names. Photos, alerts, recent history and permissions stay on this device.",13,0xffb9c6cc));
-  action(content,"Back up settings","",()->settingsFile(BACKUP));
-  action(content,"Restore settings","Choose a Side Tab backup. Missing apps will appear when installed.",()->settingsFile(RESTORE));
-  action(content,"Lock-screen tab","Optional. Enable Side Tab on lock screen in Accessibility. Your normal unlock is still required before opening cards.",()->settings(Settings.ACTION_ACCESSIBILITY_SETTINGS,false));
-  action(content,"Running indicator","Optional. Allow this app’s notification so Android can display the running-tab indicator.",()->requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},101));
-  action(content,"App settings","Use Android App info for battery restrictions or Allow restricted settings if notification or accessibility access is blocked after installation.",()->settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,true));
-  action(content,"Stop side tab","",()->{getSharedPreferences("edge-tab",0).edit().putBoolean("enabled",false).apply();stopService(new Intent(this,EdgeTabService.class));showSetup();});
-  content.addView(text("Hold and drag group icons or Favorites to rearrange them. Inside a folder, tap its icon to choose a symbol or an app icon. Tap its name to rename it. Use the Favorites edit control to change or remove an app. Automatic uses the first available app icon or a plain folder when empty. Add four Favorites with +. Cards keep the same size, with four columns and Back navigation. Button mappings use MacroDroid Launch Activity: Social = MenuActivity, Dev tools = DevMenuActivity, Settings = SettingsMenuActivity, Notifications = NotificationsMenuActivity. Renaming a card does not change its button mapping.",13,0xffb9c6cc));
-  int position=setupScroll==null?0:setupScroll.getScrollY();
-  setupScroll=scroll;
-  TabletAppearance.apply(this,scroll);setContentView(scroll);scroll.requestApplyInsets();
-  if(position>0)scroll.post(()->scroll.scrollTo(0,position));
  }
 }

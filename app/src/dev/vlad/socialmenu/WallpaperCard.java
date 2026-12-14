@@ -7,7 +7,7 @@ import android.graphics.drawable.Drawable;
 final class WallpaperCard extends Drawable {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final boolean usePhoto, floatingMatch, docked;
-    final boolean systemWallpaper, solidDark;
+    final boolean systemWallpaper, solidDark, eInk;
     private final float radius, stroke;
 
     WallpaperCard(Context context) { this(context, false); }
@@ -15,12 +15,13 @@ final class WallpaperCard extends Drawable {
     WallpaperCard(Context context, boolean floating) {
         docked = floating;
         WallpaperSource.Mode mode = WallpaperSource.mode(context);
+        eInk = TabletAppearance.eInk(context);
         solidDark = TabletAppearance.monochrome(context) || mode == WallpaperSource.Mode.SOLID;
         boolean match = mode == WallpaperSource.Mode.MATCH;
-        usePhoto = !solidDark && !match;
-        floatingMatch = floating && match;
-        systemWallpaper = !floating && !solidDark && match && WallpaperSource.supported(context);
-        if (!solidDark && !systemWallpaper) WallpaperSource.register(context, this);
+        usePhoto = !eInk && !solidDark && !match;
+        floatingMatch = !eInk && floating && match;
+        systemWallpaper = !eInk && !floating && !solidDark && match && WallpaperSource.supported(context);
+        if (!eInk && !solidDark && !systemWallpaper) WallpaperSource.register(context, this);
         stroke = context.getResources().getDisplayMetrics().density;
         radius = 22 * stroke;
     }
@@ -34,7 +35,8 @@ final class WallpaperCard extends Drawable {
         int checkpoint = canvas.save();
         canvas.clipPath(clip);
         Bitmap photo = usePhoto ? WallpaperSource.current() : null;
-        if (solidDark) canvas.drawColor(0xff181818);
+        if (eInk) canvas.drawColor(Color.WHITE);
+        else if (solidDark) canvas.drawColor(0xff181818);
         else if (systemWallpaper) canvas.drawColor(0xaa000000);
         else if (floatingMatch) WallpaperSource.drawMatch(canvas, bounds, paint);
         else {
@@ -55,9 +57,9 @@ final class WallpaperCard extends Drawable {
         }
         canvas.restoreToCount(checkpoint);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(stroke);
-        paint.setColor(systemWallpaper ? 0xff858585 : 0xff666666);
-        outline.inset(stroke/2,stroke/2);
+        paint.setStrokeWidth(eInk ? 2 * stroke : stroke);
+        paint.setColor(eInk ? Color.BLACK : systemWallpaper ? 0xff858585 : 0xff666666);
+        outline.inset(paint.getStrokeWidth()/2,paint.getStrokeWidth()/2);
         canvas.drawRoundRect(outline, radius, radius, paint);
         paint.setStyle(Paint.Style.FILL);
     }

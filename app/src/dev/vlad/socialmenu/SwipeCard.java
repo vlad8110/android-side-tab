@@ -10,15 +10,27 @@ final class SwipeCard extends LinearLayout {
     private final MenuPanel owner;
     private final int slop;
     private final int distance;
+    private final boolean eInk;
     private boolean watching, claimed;
     private float startX, startY;
 
     SwipeCard(MenuPanel owner) {
         super(owner);
         this.owner = owner;
+        eInk = TabletAppearance.eInk(owner);
         slop = ViewConfiguration.get(owner).getScaledTouchSlop();
         distance = owner.dp(48);
         setOrientation(VERTICAL);
+    }
+
+    @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+        if (!eInk) {
+            super.dispatchDraw(canvas);
+            return;
+        }
+        int layer = canvas.saveLayer(0, 0, getWidth(), getHeight(), TabletAppearance.INK_PAINT);
+        super.dispatchDraw(canvas);
+        canvas.restoreToCount(layer);
     }
 
     private boolean ownsHorizontalGesture(View view, float x, float y) {

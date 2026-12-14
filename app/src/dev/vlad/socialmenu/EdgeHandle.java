@@ -25,7 +25,7 @@ final class EdgeHandle extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         float right = getWidth(), height = getHeight(), radius = 10 * density;
-        boolean mono = TabletAppearance.monochrome(getContext());
+        boolean mono = TabletAppearance.eInk(getContext()) || TabletAppearance.monochrome(getContext());
         boolean alerts = NotificationTracker.hasCardAlerts(getContext());
         float left = right - 16 * density;
         paint.setStyle(Paint.Style.FILL);

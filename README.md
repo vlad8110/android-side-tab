@@ -1,6 +1,6 @@
 # Android Side Tab
 
-A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.18-android (code 24)**.
+A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.19-android (code 25)**.
 
 - **Add app folder** in setup creates a named, empty folder. It appears first on the shortcuts card. Swipe the folder row for more, tap + to add apps, or tap the folder icon to change it. Backups include custom folder names, apps, icons, and order.
 - Four-column Social, Dev tools and Settings groups, with editable names, icons and membership.
@@ -29,6 +29,8 @@ Swipe left on the main card to open Notifications. Swipe right inside a folder t
 Tapping the edge tab opens Notifications when Side Tab has waiting alerts. Turn off **Open Notifications when alerts are waiting** in setup to always start on the main card.
 
 ## Backgrounds and privacy
+
+Enable **E Ink mode** in setup for the AINOTE 2 project’s recommended white cards, black outlines, high-contrast text and monochrome icons. The switch also changes setup and the edge handle. Turning it off restores your previous appearance, including a saved photo or wallpaper match.
 
 **Keep current app visible** is on by default. Tap the right-edge handle to slide the shortcut drawer over the current app. The handle moves with the drawer at your chosen height. Tap it again to slide the drawer back into the edge. Folder navigation, pickers and Notifications use the same overlay window. Back or a tap outside the main card closes it. The underlying activity can remain resumed. Apps that restrict overlays or pause when they lose input focus may behave differently. Selecting an app shortcut deliberately switches apps.
 
@@ -62,7 +64,7 @@ Enable **Recent apps access** in setup. The panel shows up to four distinct laun
 
 ## Settings backup
 
-Choose **Back up settings** in setup to save a JSON file through Android Files. It includes built-in and custom folders, their names, icons, ordered app choices, folder order, four Favorites, appearance switches and handle position. The file is unencrypted and can reveal which apps you use. Store it privately. This release writes backup format 4 and also reads formats 1 through 3. Older backups default to keeping the current app visible.
+Choose **Back up settings** in setup to save a JSON file through Android Files. It includes built-in and custom folders, their names, icons, ordered app choices, folder order, four Favorites, appearance switches and handle position. The file is unencrypted and can reveal which apps you use. Store it privately. This release writes backup format 5 and also reads formats 1 through 4. Older backups default to keeping the current app visible.
 
 Choose **Restore settings**, select a trusted backup and confirm replacement. Side Tab validates the format, version and values before offering to restore. Apps missing on the new device stay in the saved choices until installed. Background photos, notification data, recent history, permissions, service activation and automation scripts are excluded. Re-select a photo and grant permissions separately on a new device. Restoring leaves any existing private photo on the device.
 

@@ -86,7 +86,7 @@ public final class SettingsBackupCheck extends Instrumentation {
             prefs("card-names").edit().putString(folder,"Reading").commit();
             prefs("card-apps").edit().putString(folder,"[{\"package\":\"com.android.settings\",\"label\":\"Settings\"}]").commit();
             prefs("folder-icons").edit().putString(folder,"symbol:star").commit();
-            prefs("appearance").edit().putBoolean("match-wallpaper",true).putBoolean("keep-app-visible",false).putBoolean("alerts-first",false).commit();
+            prefs("appearance").edit().putBoolean("match-wallpaper",true).putBoolean("keep-app-visible",false).putBoolean("alerts-first",false).putBoolean("e-ink",true).commit();
             prefs("edge-tab").edit().putFloat("position",.75f).commit();
             prefs("retained-card-badges").edit().putString("private","personal-message").commit();
             String[] names={"card-names","card-apps","folder-icons","favorite-apps","group-order","appearance","edge-tab"};
@@ -114,6 +114,7 @@ public final class SettingsBackupCheck extends Instrumentation {
             for(String section:Arrays.asList("card-names","card-apps","folder-icons"))old.getJSONObject(section).remove(folder);
             old.getJSONObject("appearance").remove("keep-app-visible");
             old.getJSONObject("appearance").remove("alerts-first");
+            old.getJSONObject("appearance").remove("e-ink");
             try(OutputStream stream=files.openOutputStream(uri,"wt")){
                 stream.write(old.toString().getBytes(StandardCharsets.UTF_8));
             }

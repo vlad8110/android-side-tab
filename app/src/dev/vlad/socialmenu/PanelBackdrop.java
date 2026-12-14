@@ -60,7 +60,7 @@ final class PanelBackdrop extends FrameLayout {
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldWidth, int oldHeight) {
-        if (w <= 0 || h <= 0 || background.solidDark) return;
+        if (w <= 0 || h <= 0 || background.solidDark || background.eInk) return;
         if (background.systemWallpaper) {
             // Help white system icons remain visible even over a very bright sky.
             upper = new LinearGradient(0, 0, 0, h,
@@ -73,6 +73,10 @@ final class PanelBackdrop extends FrameLayout {
     }
 
     @Override protected void onDraw(Canvas canvas) {
+        if (background.eInk) {
+            canvas.drawColor(Color.WHITE);
+            return;
+        }
         if (background.solidDark) {
             canvas.drawColor(0xbf000000);
             return;

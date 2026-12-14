@@ -108,6 +108,7 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
   w.setAttributes(a);
   TabletAppearance.apply(this,card);
   super.setContentView(backdrop);
+  TabletAppearance.paperSystemBars(w,TabletAppearance.eInk(this));
   panel.animateEntry(card);
   backdrop.requestApplyInsets();
   // Hide the app underneath while Android draws the home wallpaper behind this window.

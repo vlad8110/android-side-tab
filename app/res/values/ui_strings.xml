@@ -42,4 +42,6 @@
     <string name="save_marker_position">Save position</string>
     <string name="use_device_layout">Use device layout</string>
     <string name="alerts_first">Open Notifications when alerts are waiting</string>
+    <string name="e_ink_mode">E Ink mode</string>
+    <string name="e_ink_help">Use the AINOTE 2 palette: white cards, black text and monochrome icons. Turn off to return to your saved background.</string>
 </resources>

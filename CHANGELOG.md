@@ -1,5 +1,9 @@
 # Release notes
 
+## 2.19-android — code 25
+
+- Add an optional E Ink palette in setup using the AINOTE 2 white-paper recommendation. Settings backups include the switch.
+
 ## 2.18-android — code 24
 
 - Swipe between the main card, folders and Notifications. Tap the edge tab to open waiting notifications directly, or disable that shortcut in setup. Settings backups include the new switch.

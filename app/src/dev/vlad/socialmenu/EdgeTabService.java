@@ -88,6 +88,9 @@ public final class EdgeTabService extends Service {
  }
  void updateVisibility(){if(handle==null)return;boolean locked=((KeyguardManager)getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked();boolean awake=((PowerManager)getSystemService(POWER_SERVICE)).isInteractive();if(locked||!awake||!MenuActivity.visibleCards.isEmpty())dismissFloating();boolean useAccess=locked&&LockScreenTabService.connected.get()!=null;if(useAccess!=lockscreenOverlay){manager.removeViewImmediate(handle);handle=null;attach();}handle.setVisibility((!locked||lockscreenOverlay)&&awake&&floating==null&&!temporarilyHidden&&MenuActivity.visibleCards.isEmpty()?View.VISIBLE:View.GONE);}
  public void onConfigurationChanged(Configuration configuration){super.onConfigurationChanged(configuration);WallpaperSource.request(this,true);
+  refreshAppearance();}
+ void refreshAppearance(){
+  if(handle!=null)handle.invalidate();
   if(floating!=null&&floating.isRetracting())dismissFloating();
   if(floating!=null&&floating.isShowing()){
    Bundle saved=new Bundle();

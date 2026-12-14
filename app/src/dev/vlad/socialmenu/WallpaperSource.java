@@ -85,7 +85,7 @@ final class WallpaperSource {
   Context app=context.getApplicationContext();initialize(app);
   worker.execute(()->{
    if(loaded&&!force)return;
-   artwork=mode(app)==Mode.MATCH&&!TabletAppearance.monochrome(app)?WallpaperArtwork.refresh(app,artwork):null;
+   artwork=mode(app)==Mode.MATCH&&!TabletAppearance.eInk(app)&&!TabletAppearance.monochrome(app)?WallpaperArtwork.refresh(app,artwork):null;
    try{palette=WallpaperManager.getInstance(app).getWallpaperColors(WallpaperManager.FLAG_SYSTEM);}catch(RuntimeException ignored){palette=null;}
    tint=palette==null?0xff181818:darkTint(palette.getPrimaryColor().toArgb());
    if(!loaded){try(InputStream stream=image(app).openRead()){cached=BitmapFactory.decodeStream(stream);}catch(IOException ignored){cached=null;}loaded=true;}

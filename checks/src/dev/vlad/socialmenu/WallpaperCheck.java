@@ -103,6 +103,33 @@ public final class WallpaperCheck extends Instrumentation {
   startActivitySync(new Intent(context,TabletSetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();
   runOnMainSync(()->{check(find(setup.getWindow().getDecorView(),"Choose background")!=null,"Choose background available");check(find(setup.getWindow().getDecorView(),"Remove background")!=null,"Remove background available");});
   toggle(setup,"Match phone wallpaper");checkSwitches(setup,true,false);
+  View ink=find(setup.getWindow().getDecorView(),"E Ink mode");
+  check(ink instanceof Switch && !((Switch)ink).isChecked(),"Optional E Ink switch defaults off");
+  toggle(setup,"E Ink mode");
+  check(pixel(context)==Color.WHITE,"E Ink replaces wallpaper with opaque white paper");
+  check(!new WallpaperCard(context,true).systemWallpaper,"Floating E Ink card uses paper");
+  ShortcutMenuActivity inkHub=(ShortcutMenuActivity)startActivitySync(new Intent(context,ShortcutMenuActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+  waitForIdleSync();
+  View inkCard=inkHub.getWindow().getDecorView().findViewWithTag("side-tab-panel");
+  View heading=find(inkCard,"Favorites");
+  await(()->{
+   int[] origin=new int[2];heading.getLocationOnScreen(origin);
+   Bitmap frame=getUiAutomation().takeScreenshot();
+   try{
+    int paper=0,inkPixels=0;
+    for(int y=origin[1];y<origin[1]+heading.getHeight();y++)for(int x=origin[0];x<origin[0]+heading.getWidth()/2;x++){
+     int c=frame.getPixel(x,y);
+     if(c==Color.WHITE)paper++;
+     if(Color.red(c)<65 && Color.green(c)==Color.red(c) && Color.blue(c)==Color.red(c))inkPixels++;
+    }
+    return paper>200 && inkPixels>10;
+   }finally{frame.recycle();}
+  },"Dark heading on white paper in the rendered card");
+  runOnMainSync(inkHub::finish);waitForIdleSync();
+  check(((Switch)find(setup.getWindow().getDecorView(),"E Ink mode")).isChecked(),"E Ink survives reopening setup");
+  toggle(setup,"E Ink mode");checkSwitches(setup,true,false);
+  check(new WallpaperCard(context).systemWallpaper,"Leaving E Ink restores matching");
+
   toggle(setup,"Solid dark cards");checkSwitches(setup,false,true);
   toggle(setup,"Match phone wallpaper");checkSwitches(setup,true,false);
   toggle(setup,"Match phone wallpaper");checkSwitches(setup,false,false);

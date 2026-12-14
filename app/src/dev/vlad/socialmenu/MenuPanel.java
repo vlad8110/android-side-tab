@@ -60,7 +60,7 @@ class MenuPanel extends ContextThemeWrapper {
   if(host instanceof FloatingPanel){
    dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
   }
-  try{dialog.show();}
+  try{dialog.show();if(TabletAppearance.eInk(this))TabletAppearance.apply(this,dialog.getWindow().getDecorView());}
   catch(WindowManager.BadTokenException|SecurityException denied){host.closePanel();}
  }
  void displayPanel(LinearLayout card){host.displayPanel(card);}
@@ -163,13 +163,14 @@ class MenuPanel extends ContextThemeWrapper {
   handle.setTextSize(26);
   handle.setBackground(iconPlate(true));
   handle.setTooltipText(getString(R.string.return_to_main));
+  if(TabletAppearance.eInk(this))TabletAppearance.apply(this,handle);
   return handle;
  }
  int panelWidth(){return cardWidth;}
  int panelHeight(){return cardHeight;}
  LinearLayout cardShell(){LinearLayout card=new SwipeCard(this);card.setPadding(dp(18),dp(14),dp(18),dp(14));return card;}
  android.graphics.drawable.Drawable iconPlate(boolean outline){GradientDrawable plate=new GradientDrawable();plate.setColor(outline?0x66181818:0xff202020);plate.setCornerRadius(dp(12));if(outline)plate.setStroke(dp(1),0x77525252);return plate;}
- void divider(LinearLayout card){View line=new View(this);line.setBackgroundColor(0x55525252);LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,dp(1));layout.topMargin=dp(6);layout.bottomMargin=dp(6);card.addView(line,layout);}
+ void divider(LinearLayout card){View line=new View(this);line.setBackgroundColor(TabletAppearance.eInk(this)?android.graphics.Color.WHITE:0x55525252);LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,dp(1));layout.topMargin=dp(6);layout.bottomMargin=dp(6);card.addView(line,layout);}
  TextView appLabel(String text){TextView label=new TextView(this);label.setTag("app-label");label.setText(text);label.setTextColor(0xfff2f2f2);label.setTextSize(12);label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);label.setGravity(Gravity.CENTER);return label;}
  TextView control(String text,Runnable action){TextView v=appLabel(text);v.setTextSize(14);v.setMinHeight(dp(44));v.setContentDescription(text);v.setOnClickListener(w->action.run());return v;}
  static final int HEADER_HEIGHT=48;
