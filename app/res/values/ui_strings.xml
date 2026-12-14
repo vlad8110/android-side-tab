@@ -36,4 +36,9 @@
     <string name="folder_name">Folder name</string>
     <string name="enter_folder_name">Enter a folder name</string>
     <string name="close_drawer">Close shortcut drawer</string>
+    <string name="align_rocker">Align volume marker</string>
+    <string name="rocker_instructions">Move the slider until the center seam of the on-screen rocker lines up with the middle of the physical volume button. This position is saved for this display.</string>
+    <string name="marker_position">Marker position</string>
+    <string name="save_marker_position">Save position</string>
+    <string name="use_device_layout">Use device layout</string>
 </resources>

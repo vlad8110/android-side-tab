@@ -37,7 +37,7 @@ final class ButtonReceiver extends BroadcastReceiver {
             if (MACRODROID.equals(info.packageName)
                     && info.getProtection() == PermissionInfo.PROTECTION_SIGNATURE
                     && info.getProtectionFlags() == 0) {
-                EdgeTabService.openButton(target);
+                EdgeTabService.openButton(target, RockerKey.from(target, intent));
             }
         } catch (PackageManager.NameNotFoundException ignored) {
             // Launch Activity remains available without this integration.

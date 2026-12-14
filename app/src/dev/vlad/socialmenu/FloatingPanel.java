@@ -118,7 +118,7 @@ final class FloatingPanel extends Dialog implements MenuPanel.Host {
         return panel.screen;
     }
 
-    void showTriggerPulse() { triggerPulse.show(getWindow(), true); }
+    void showTriggerPulse(RockerKey key) { triggerPulse.show(getWindow(), true, key); }
 
     boolean isRetracting() { return closing; }
 

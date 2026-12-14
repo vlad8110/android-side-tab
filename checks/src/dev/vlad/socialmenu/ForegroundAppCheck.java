@@ -78,7 +78,8 @@ public final class ForegroundAppCheck extends Instrumentation {
         view.findViewsWithText(matches,title,View.FIND_VIEWS_WITH_TEXT);
         return !matches.isEmpty() && find(view,"Back")!=null;
     }
-    private boolean hasTriggerPulse(){
+    private boolean hasTriggerPulse(){return hasTriggerPulse(null);}
+    private boolean hasTriggerPulse(RockerKey expected){
         for(View root:WindowInspector.getGlobalWindowViews()){
             if(root.isShown() && root.getLayoutParams() instanceof WindowManager.LayoutParams){
                 WindowManager.LayoutParams w=(WindowManager.LayoutParams)root.getLayoutParams();
@@ -98,11 +99,26 @@ public final class ForegroundAppCheck extends Instrumentation {
                         default: beside=w.height>w.width && location[0]>bounds.width()/2;break;
                     }
                     if(!beside)throw new AssertionError("Pulse should track the rocker side after rotation");
+                    if(expected!=null){
+                        if(!root.isLaidOut()||root.getWidth()==0)return false;
+                        Bitmap raster=Bitmap.createBitmap(root.getWidth(),root.getHeight(),Bitmap.Config.ARGB_8888);
+                        root.draw(new android.graphics.Canvas(raster));
+                        boolean horizontal=rotation==Surface.ROTATION_90||rotation==Surface.ROTATION_270;
+                        int a=horizontal?raster.getPixel(raster.getWidth()/3,raster.getHeight()/2):raster.getPixel(raster.getWidth()/2,raster.getHeight()/3);
+                        int b=horizontal?raster.getPixel(2*raster.getWidth()/3,raster.getHeight()/2):raster.getPixel(raster.getWidth()/2,2*raster.getHeight()/3);
+                        raster.recycle();
+                        boolean reverse=rotation==Surface.ROTATION_180||rotation==Surface.ROTATION_270;
+                        if(isRed(reverse?b:a)!=(expected==RockerKey.UP)||isRed(reverse?a:b)!=(expected==RockerKey.DOWN))
+                            throw new AssertionError("Wrong rocker end is red for "+expected+" at rotation "+rotation);
+                    }
                     return true;
                 }
             }
         }
         return false;
+    }
+    private static boolean isRed(int color){
+        return android.graphics.Color.red(color)>200 && android.graphics.Color.green(color)<100;
     }
     void broadcastButtons(String original,int color)throws IOException{
         // A caller without MacroDroid's signature permission cannot force an overlay.
@@ -116,7 +132,8 @@ public final class ForegroundAppCheck extends Instrumentation {
             String title=titles[i];
             shell(relay+actions[i]);
             await(()->floatingTitle(title),"Direct button must open "+title);
-            await(this::hasTriggerPulse,"Accepted macro should pulse beside the rocker");
+            RockerKey expected=new RockerKey[]{RockerKey.UP,RockerKey.UP,RockerKey.UNKNOWN,RockerKey.DOWN}[i];
+            await(()->hasTriggerPulse(expected),"Accepted macro should pulse beside the rocker");
             verify(original,color);
             await(()->!hasTriggerPulse(),"Feedback must expire");
         }
@@ -134,7 +151,8 @@ public final class ForegroundAppCheck extends Instrumentation {
             String title=titles[i];
             shell("am start -a android.intent.action.MAIN -f 0x10000000 -n dev.vlad.socialmenu/."+names[i]);
             await(()->floatingTitle(title),"Button must open floating "+title);
-            await(this::hasTriggerPulse,"Launch Activity trigger should pulse");
+            RockerKey expected=new RockerKey[]{RockerKey.UP,RockerKey.UP,RockerKey.UNKNOWN,RockerKey.DOWN}[i];
+            await(()->hasTriggerPulse(expected),"Launch Activity trigger should pulse");
             // Launch Activity can briefly pause the app. It must resume behind the card.
             long end=SystemClock.elapsedRealtime()+3000;
             while(!original.equals(resumed()) && SystemClock.elapsedRealtime()<end)SystemClock.sleep(50);
@@ -146,10 +164,10 @@ public final class ForegroundAppCheck extends Instrumentation {
         await(()->panel()==null,"Button panel closes");
         Context c=getTargetContext();
         c.getSharedPreferences("appearance",0).edit().putBoolean("keep-app-visible",false).commit();
-        shell("am start -W -a android.intent.action.MAIN -n dev.vlad.socialmenu/.MenuActivity");
+        shell("am start -W -a android.intent.action.MAIN -n dev.vlad.socialmenu/.MenuActivity --es volume_key down");
         await(()->MenuActivity.activeMenu.get()!=null && MenuActivity.activeMenu.get().hasWindowFocus(),
             "Full-screen button must honor the floating mode opt-out");
-        await(this::hasTriggerPulse,"Full-screen trigger must pulse without needing overlay access");
+        await(()->hasTriggerPulse(RockerKey.DOWN),"Explicit key must override the full-screen default");
         if(!resumed().contains("dev.vlad.socialmenu/.MenuActivity"))throw new AssertionError("Full-screen fallback");
         runOnMainSync(()->MenuActivity.activeMenu.get().finish());
         await(()->MenuActivity.visibleCards.isEmpty(),"Full-screen button dismissed");

@@ -13,7 +13,7 @@ public final class EdgeTabService extends Service {
  static boolean keepAppVisible(Context context){
   return context.getSharedPreferences("appearance",0).getBoolean("keep-app-visible",true);
  }
- static boolean openButton(Class<?> screen){
+ static boolean openButton(Class<?> screen,RockerKey key){
   EdgeTabService service=running.get();
   if(service==null || service.handle==null || !keepAppVisible(service)
       || !Settings.canDrawOverlays(service) || !MenuActivity.visibleCards.isEmpty()
@@ -26,7 +26,7 @@ public final class EdgeTabService extends Service {
    service.showFloating(screen,null);
   }
   if(service.floating==null || !service.floating.isShowing())return false;
-  service.floating.showTriggerPulse();
+  service.floating.showTriggerPulse(key);
   return true;
  }
  void openShortcuts(){

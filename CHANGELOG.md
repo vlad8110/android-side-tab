@@ -1,5 +1,9 @@
 # Release notes
 
+## 2.17-android — code 23
+
+- Map the Fold8 volume rocker on each physical display, independently of the drawer. Adjust either screen from setup. Mapped volume shortcuts light the corresponding half red, including after screen rotation.
+
 ## 2.16-android — code 22
 
 - Show a brief rocker-shaped indicator when a mapped shortcut opens a card, including when the drawer is already open. Ordinary volume changes, drawer taps and setup previews do not trigger it.

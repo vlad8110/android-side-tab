@@ -108,6 +108,7 @@ public final class TabletSetupActivity extends Activity {
   action(content,"Start side tab","",()->{if(!Settings.canDrawOverlays(this)){settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,true);return;}try{startForegroundService(new Intent(this,EdgeTabService.class));Toast.makeText(this,"Side tab started",Toast.LENGTH_SHORT).show();finish();}catch(RuntimeException e){Toast.makeText(this,"Could not start. Check app permissions and try again.",Toast.LENGTH_LONG).show();}});
   action(content,"Open shortcuts","Full-screen preview. Tap Start side tab to open a floating card over your apps.",()->startActivity(new Intent(this,ShortcutMenuActivity.class)));
   action(content,getString(R.string.add_app_folder),"New folders appear first in the shortcuts card. Swipe the folder row to see more.",this::createFolder);
+  action(content,getString(R.string.align_rocker),"",()->startActivity(new Intent(this,RockerCalibrationActivity.class)));
   action(content,"Display over other apps",overlay?"Allowed. This lets the tab float above other apps.":"Required for the floating edge tab.",()->settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,true));
   boolean alerts=getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this,NotificationTracker.class));
   action(content,"Notification access",alerts?"Enabled. App alerts are collected in the Notifications card.":"Optional. Read and dismiss app alerts, keep icon counts, and snooze them inside the card.",()->settings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS,false));

@@ -29,7 +29,7 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
   // Preserve the existing Launch Activity components without keeping an Activity
   // in front of the user's app. Navigation inside setup's preview stays full-screen.
   pendingPulse=state==null && isButtonEntry() && !PREVIEW.equals(getIntent().getAction());
-  if(pendingPulse && EdgeTabService.openButton(getClass())){
+  if(pendingPulse && EdgeTabService.openButton(getClass(),RockerKey.from(getClass(),getIntent()))){
    pendingPulse=false;
    finish();
    return;
@@ -62,7 +62,7 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
  private void showPendingPulse(){
   if(pendingPulse && !isFinishing()){
    pendingPulse=false;
-   triggerPulse.show(getWindow(),false);
+   triggerPulse.show(getWindow(),false,RockerKey.from(getClass(),getIntent()));
   }
  }
  @Override protected void onNewIntent(Intent intent){

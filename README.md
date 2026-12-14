@@ -1,6 +1,6 @@
 # Android Side Tab
 
-A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.16-android (code 22)**.
+A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.17-android (code 23)**.
 
 - **Add app folder** in setup creates a named, empty folder. It appears first on the shortcuts card. Swipe the folder row for more, tap + to add apps, or tap the folder icon to change it. Backups include custom folder names, apps, icons, and order.
 - Four-column Social, Dev tools and Settings groups, with editable names, icons and membership.
@@ -102,7 +102,9 @@ To avoid launching any activity, use **Send Intent** with target **Broadcast**, 
 
 The foreground instrumentation check exercises both mappings with a disposable MacroDroid fixture, including repeated button presses, rejection of a sender without the permission, and the full-screen opt-out.
 
-When a mapped shortcut opens a card, a small silver marker briefly lights up near the volume rocker. It follows screen rotation and stays still with animations disabled. Side Tab shows one marker per delivered shortcut action.
+When a mapped shortcut opens a card, a two-part rocker appears at the screen edge. The pressed half lights red. The built-in mappings use Volume Up for Social and Dev tools and Volume Down for Notifications. For a different mapping, send a string extra named `volume_key` with value `up` or `down`. Unassigned shortcuts show a neutral rocker. It follows screen rotation and stays still with animations disabled. Side Tab shows one marker per delivered shortcut action.
+
+On the Galaxy Z Fold8 (SM-F971 family), the initial position and length follow the [folded and unfolded device diagrams in Samsung’s user manual](https://content.etilize.com/User-Manual/1089674910.pdf#page=6). To match your handset by eye, open **Align volume marker** in setup, align the seam and tap **Save position**. The cover and inner screens remember separate positions.
 
 Renaming a group preserves its component and stored membership. MacroDroid owns the hold/double-press trigger; the APK does not intercept hardware keys. Back returns from groups/history/notifications to the main panel, cancels app picking, or steps out of snooze editing. Back on the main panel and outside taps close the panel. Launching an app closes the cards.
 
