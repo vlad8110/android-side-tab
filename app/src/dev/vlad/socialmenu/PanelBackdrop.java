@@ -41,6 +41,11 @@ final class PanelBackdrop extends FrameLayout {
                 Gravity.END | Gravity.CENTER_VERTICAL);
         layout.setMarginEnd(owner.dp(8));
         addView(card, layout);
+        if(owner.hasReturnHandle()){
+            LayoutParams handle=new LayoutParams(owner.dp(48),owner.dp(48),Gravity.END|Gravity.CENTER_VERTICAL);
+            handle.setMarginEnd(owner.dp(8)+owner.panelWidth());
+            addView(owner.returnHandle(),handle);
+        }
     }
 
     private static Shader glow(int color, float x, float y, float width, float height, float angle) {

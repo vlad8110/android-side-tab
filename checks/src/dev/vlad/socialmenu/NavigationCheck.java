@@ -15,7 +15,20 @@ public final class NavigationCheck extends Instrumentation {
   return Arrays.toString(position)+":"+back.getWidth()+":"+back.getHeight()+":"+back.getTextSize()+":"+back.getCurrentTextColor();
  }
  MenuActivity current(){return MenuActivity.activeMenu.get();}
- void awaitCard(Class<?> type){long end=SystemClock.elapsedRealtime()+4000;while(SystemClock.elapsedRealtime()<end){MenuActivity a=current();if(a!=null&&a.getClass()==type){waitForIdleSync();return;}SystemClock.sleep(50);}throw new AssertionError("Missing card "+type);}
+ void awaitCard(Class<?> type){
+  long end=SystemClock.elapsedRealtime()+8000;
+  while(SystemClock.elapsedRealtime()<end){
+   boolean[] ready={false};
+   runOnMainSync(()->{
+    MenuActivity a=current();
+    View card=a!=null&&a.getClass()==type?panel(a):null;
+    ready[0]=card!=null&&card.isLaidOut()&&card.getTranslationX()==0f;
+   });
+   if(ready[0])return;
+   SystemClock.sleep(32);
+  }
+  throw new AssertionError("Missing or moving card "+type);
+ }
  public void onCreate(Bundle b){super.onCreate(b);start();}
  public void onStart(){Bundle out=new Bundle();try{
   getTargetContext().getSharedPreferences("favorite-apps",0).edit().clear().commit();getTargetContext().getSharedPreferences("card-names",0).edit().clear().commit();getTargetContext().getSharedPreferences("card-apps",0).edit().putString("social","[]").commit();

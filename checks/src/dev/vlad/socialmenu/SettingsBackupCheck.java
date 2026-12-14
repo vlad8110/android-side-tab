@@ -81,7 +81,11 @@ public final class SettingsBackupCheck extends Instrumentation {
             prefs("card-apps").edit().putString("social","[{\"package\":\"com.android.settings\",\"label\":\"Settings\"}]").commit();
             prefs("folder-icons").edit().putString("social","symbol:star").commit();
             prefs("favorite-apps").edit().putString("slot-1","com.android.settings").commit();
-            prefs("group-order").edit().putString("ids","settings,social,development").commit();
+            String folder="folder-0123456789abcdef0123456789abcdef";
+            prefs("group-order").edit().putString("ids","settings,"+folder+",social,development").commit();
+            prefs("card-names").edit().putString(folder,"Reading").commit();
+            prefs("card-apps").edit().putString(folder,"[{\"package\":\"com.android.settings\",\"label\":\"Settings\"}]").commit();
+            prefs("folder-icons").edit().putString(folder,"symbol:star").commit();
             prefs("appearance").edit().putBoolean("match-wallpaper",true).putBoolean("keep-app-visible",false).commit();
             prefs("edge-tab").edit().putFloat("position",.75f).commit();
             prefs("retained-card-badges").edit().putString("private","personal-message").commit();
@@ -106,6 +110,8 @@ public final class SettingsBackupCheck extends Instrumentation {
             }
             org.json.JSONObject old=new org.json.JSONObject(saved);
             old.put("side-tab-settings",1);
+            old.getJSONObject("group-order").put("ids","settings,social,development");
+            for(String section:Arrays.asList("card-names","card-apps","folder-icons"))old.getJSONObject(section).remove(folder);
             old.getJSONObject("appearance").remove("keep-app-visible");
             try(OutputStream stream=files.openOutputStream(uri,"wt")){
                 stream.write(old.toString().getBytes(StandardCharsets.UTF_8));
@@ -113,6 +119,7 @@ public final class SettingsBackupCheck extends Instrumentation {
             choose(RESTORE,false);dialog("Restore");
             await(()->prefs("appearance").getBoolean("keep-app-visible",true),"Older backups use floating mode");
             check(prefs("appearance").getBoolean("match-wallpaper",false),"Older backup preserves matching");
+            for(String section:Arrays.asList("card-names","card-apps","folder-icons"))check(!prefs(section).contains(folder),"Restoring older backup removes superseded custom folder data");
             for(org.json.JSONObject conflicting : Arrays.asList(old,new org.json.JSONObject(saved))){
                 conflicting.getJSONObject("appearance").put("solid-dark",true);
                 try(OutputStream stream=files.openOutputStream(uri,"wt")){

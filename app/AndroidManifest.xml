@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" package="dev.vlad.socialmenu" android:versionCode="19" android:versionName="2.13-android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" package="dev.vlad.socialmenu" android:versionCode="20" android:versionName="2.14-android">
   <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36" tools:ignore="OldTargetApi" />
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -53,6 +53,7 @@
     <activity android:name=".DevMenuActivity" android:exported="true" android:launchMode="singleTop" android:excludeFromRecents="true" android:taskAffinity="" />
     <activity android:name=".NotificationsMenuActivity" android:exported="true" android:launchMode="singleTop" android:excludeFromRecents="true" android:taskAffinity="" />
     <activity android:name=".SettingsMenuActivity" android:exported="true" android:launchMode="singleTop" android:excludeFromRecents="true" android:taskAffinity="" />
+    <activity android:name=".CustomFolderActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" />
     <activity android:name=".ShortcutMenuActivity" android:exported="false" android:launchMode="singleTop" android:excludeFromRecents="true" android:taskAffinity="" />
     <activity android:name=".RecentMenuActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" />
     <activity android:name=".UnlockShortcutsActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:showWhenLocked="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />

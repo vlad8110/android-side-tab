@@ -78,6 +78,27 @@ public final class TabletSetupActivity extends Activity {
  TextView text(String value,int size,int color){TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setTextColor(color);v.setPadding(0,dp(8),0,dp(8));return v;}
  void action(LinearLayout content,String label,String explanation,Runnable run){Button button=new Button(this);button.setText(label);button.setAllCaps(false);button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));button.setTextColor(Color.BLACK);button.setOnClickListener(v->run.run());content.addView(button,new LinearLayout.LayoutParams(-1,dp(52)));if(!explanation.isEmpty())content.addView(text(explanation,13,0xffb9c6cc));}
  void settings(String action,boolean ownPackage){try{Intent intent=new Intent(action);if(ownPackage)intent.setData(Uri.parse("package:"+getPackageName()));startActivity(intent);}catch(ActivityNotFoundException e){Toast.makeText(this,"Open this app’s permissions in Android Settings.",Toast.LENGTH_LONG).show();}}
+ private void createFolder(){
+  EditText name=new EditText(this);
+  name.setSingleLine(true);
+  name.setHint(R.string.folder_name);
+  name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.add_app_folder).setView(name)
+      .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.create_folder,null).create();
+  dialog.setOnShowListener(ignored->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button->{
+   String title=name.getText().toString().trim();
+   if(title.isEmpty()){name.setError(getString(R.string.enter_folder_name));return;}
+   String id="folder-"+java.util.UUID.randomUUID().toString().replace("-","");
+   SharedPreferences prefs=getSharedPreferences("group-order",0);
+   java.util.List<String> order=ShortcutOrder.groups(prefs.getString("ids",null));
+   order.add(0,id);
+   getSharedPreferences("card-names",0).edit().putString(id,title).apply();
+   prefs.edit().putString("ids",String.join(",",order)).apply();
+   dialog.dismiss();
+   notice("Created "+title);
+  }));
+  dialog.show();
+ }
  void showSetup(){
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(0xff101820);scroll.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});
   FrameLayout frame=new FrameLayout(this);scroll.addView(frame,new ScrollView.LayoutParams(-1,-2));LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(24),dp(20),dp(24),dp(28));frame.addView(content,new FrameLayout.LayoutParams(Math.min(dp(640),getResources().getDisplayMetrics().widthPixels),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
@@ -86,6 +107,7 @@ public final class TabletSetupActivity extends Activity {
   content.addView(text(running?"Tab is running. Drag it up or down the right edge.":overlay?"Ready to start the side tab.":"Allow display over other apps to show the side tab.",14,0xffa9dce7));
   action(content,"Start side tab","",()->{if(!Settings.canDrawOverlays(this)){settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,true);return;}try{startForegroundService(new Intent(this,EdgeTabService.class));Toast.makeText(this,"Side tab started",Toast.LENGTH_SHORT).show();finish();}catch(RuntimeException e){Toast.makeText(this,"Could not start. Check app permissions and try again.",Toast.LENGTH_LONG).show();}});
   action(content,"Open shortcuts","Full-screen preview. Tap Start side tab to open a floating card over your apps.",()->startActivity(new Intent(this,ShortcutMenuActivity.class)));
+  action(content,getString(R.string.add_app_folder),"New folders appear first in the shortcuts card. Swipe the folder row to see more.",this::createFolder);
   action(content,"Display over other apps",overlay?"Allowed. This lets the tab float above other apps.":"Required for the floating edge tab.",()->settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,true));
   boolean alerts=getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this,NotificationTracker.class));
   action(content,"Notification access",alerts?"Enabled. App alerts are collected in the Notifications card.":"Optional. Read and dismiss app alerts, keep icon counts, and snooze them inside the card.",()->settings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS,false));

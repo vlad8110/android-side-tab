@@ -1,7 +1,8 @@
 # Android Side Tab
 
-A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.13-android (code 19)**.
+A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.14-android (code 20)**.
 
+- **Add app folder** in setup creates a named, empty folder. It appears first on the shortcuts card. Swipe the folder row for more, tap + to add apps, or tap the folder icon to change it. Backups include custom folder names, apps, icons, and order.
 - Four-column Social, Dev tools and Settings groups, with editable names, icons and membership.
 - Four Favorites above four Recent Apps. Notifications stays at the far right.
 - Drag groups, group apps and Favorites to reorder them. Accessibility actions offer equivalent move, edit and removal controls.
@@ -57,7 +58,7 @@ Enable **Recent apps access** in setup. The panel shows up to four distinct laun
 
 ## Settings backup
 
-Choose **Back up settings** in setup to save a JSON file through Android Files. It includes the three folders, their names, icons, ordered app choices, folder order, four Favorites, appearance switches and handle position. The file is unencrypted and can reveal which apps you use. Store it privately. This release writes backup format 2 and also reads format 1. Older backups default to keeping the current app visible.
+Choose **Back up settings** in setup to save a JSON file through Android Files. It includes built-in and custom folders, their names, icons, ordered app choices, folder order, four Favorites, appearance switches and handle position. The file is unencrypted and can reveal which apps you use. Store it privately. This release writes backup format 3 and also reads formats 1 and 2. Older backups default to keeping the current app visible.
 
 Choose **Restore settings**, select a trusted backup and confirm replacement. Side Tab validates the format, version and values before offering to restore. Apps missing on the new device stay in the saved choices until installed. Background photos, notification data, recent history, permissions, service activation and automation scripts are excluded. Re-select a photo and grant permissions separately on a new device. Restoring leaves any existing private photo on the device.
 
@@ -74,12 +75,12 @@ Use disposable emulators only. The runner clears app data and installs a test-on
 ./tools/lint.sh
 for serial in emulator-5580 emulator-5582; do
   python3 checks/run.py --serial "$serial"
-  python3 checks/run.py --serial "$serial" --portrait --only ForegroundAppCheck WallpaperCheck FloatingWallpaperCheck NavigationCheck PhotoPickerFlowCheck DragOrderCheck NotificationPreviewCheck SnoozeLayoutCheck
-  python3 checks/run.py --serial "$serial" --landscape --only ForegroundAppCheck SnoozeLayoutCheck NotificationPreviewCheck NavigationCheck WallpaperCheck FloatingWallpaperCheck PhotoPickerFlowCheck FolderIconCheck SettingsBackupCheck RecentFlowCheck InlineSnoozeCheck CustomSnoozeCheck DragOrderCheck
+  python3 checks/run.py --serial "$serial" --portrait --only CardMotionCheck SettingsBackupCheck ForegroundAppCheck WallpaperCheck FloatingWallpaperCheck NavigationCheck PhotoPickerFlowCheck DragOrderCheck NotificationPreviewCheck SnoozeLayoutCheck
+  python3 checks/run.py --serial "$serial" --landscape --only CardMotionCheck ForegroundAppCheck SnoozeLayoutCheck NotificationPreviewCheck NavigationCheck WallpaperCheck FloatingWallpaperCheck PhotoPickerFlowCheck FolderIconCheck SettingsBackupCheck RecentFlowCheck InlineSnoozeCheck CustomSnoozeCheck DragOrderCheck
 done
 ```
 
-The full suite has ten JVM test programs and 26 instrumentation entries. The runner resets permissions/state per entry and rebinds the listener after instrumentation restarts the process. Checks cover real notification capture/retention/snoozing, capacity overflow, navigation, native drag, accessibility actions, layout, style overrides, real photo-picker cancellation/selection and background persistence across process restart after deleting the original image. The foreground check verifies that the same app remains visible and resumed while navigating the floating card. Checks also cover floating artwork and fallback after replacing a live wallpaper, full-screen default styling, system wallpaper changes and alignment across the card edge, folder icons, settings backup and restore, and actual recent-app launches with Usage Access off and on.
+The full suite has ten JVM test programs and 27 instrumentation entries. The runner resets permissions/state per entry and rebinds the listener after instrumentation restarts the process. Checks cover real notification capture/retention/snoozing, capacity overflow, navigation, native drag, accessibility actions, layout, style overrides, real photo-picker cancellation/selection and background persistence across process restart after deleting the original image. The foreground check verifies that the same app remains visible and resumed while navigating the floating card. Checks also cover floating artwork and fallback after replacing a live wallpaper, full-screen default styling, system wallpaper changes and alignment across the card edge, folder icons, settings backup and restore, and actual recent-app launches with Usage Access off and on.
 
 Results are written to ignored `checks/build/results/`; lint reports go to `build/reports/lint/`. Lint treats warnings as errors. The narrow exceptions are documented uses of SDK 36, user-enabled Usage Access, third-party icon resource lookup, and a GestureDetector that already calls `performClick`. The SDK-only photo picker uses the native Activity result callbacks; their deprecation is suppressed locally instead of adding AndroidX solely for that wrapper. Only Android 13 and 14 use the legacy edge-to-edge window setting. Drawable's required deprecated `getOpacity` override is also localized.
 

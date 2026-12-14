@@ -28,13 +28,18 @@ final class SettingsBackup {
     }
     private final Map<String,Map<String,Object>> sections = new LinkedHashMap<>();
 
+    private static boolean folderSection(String section) {
+        return section.equals("card-names") || section.equals("folder-icons") || section.equals("card-apps");
+    }
+
     private static SettingsBackup capture(Context app) {
         WallpaperSource.mode(app); // Repair conflicting legacy settings before export or rollback.
         SettingsBackup backup = new SettingsBackup();
+        List<String> folders=ShortcutOrder.groups(app.getSharedPreferences("group-order",0).getString("ids",null));
         KEYS.forEach((section, keys) -> {
             Map<String,?> saved = app.getSharedPreferences(section, 0).getAll();
             Map<String,Object> values = new LinkedHashMap<>();
-            for (String key : keys) values.put(key, saved.get(key));
+            for (String key : folderSection(section) ? folders : keys) values.put(key, saved.get(key));
             backup.sections.put(section, values);
         });
         return backup;
@@ -44,7 +49,7 @@ final class SettingsBackup {
         StringWriter text = new StringWriter();
         try (JsonWriter writer = new JsonWriter(text)) {
             writer.setIndent("  ");
-            writer.beginObject().name(VERSION).value(2);
+            writer.beginObject().name(VERSION).value(3);
             for (Map.Entry<String,Map<String,Object>> section : capture(app).sections.entrySet()) {
                 writer.name(section.getKey()).beginObject();
                 for (Map.Entry<String,Object> item : section.getValue().entrySet()) {
@@ -92,7 +97,7 @@ final class SettingsBackup {
                 if (VERSION.equals(section)) {
                     require(version == 0 && reader.peek() == JsonToken.NUMBER);
                     version = reader.nextInt();
-                    require(version == 1 || version == 2);
+                    require(version >= 1 && version <= 3);
                     continue;
                 }
                 List<String> keys = KEYS.get(section);
@@ -101,7 +106,7 @@ final class SettingsBackup {
                 reader.beginObject();
                 while (reader.hasNext()) {
                     String key = reader.nextName();
-                    require(keys.contains(key) && !values.containsKey(key));
+                    require((keys.contains(key) || (folderSection(section) && ShortcutOrder.custom(key))) && !values.containsKey(key));
                     values.put(key, readValue(reader, section));
                 }
                 reader.endObject();
@@ -115,8 +120,12 @@ final class SettingsBackup {
             require(!appearance.containsKey("keep-app-visible"));
             appearance.put("keep-app-visible", null); // Older backups get the floating default.
         }
-        for (String section : KEYS.keySet())
-            require(backup.sections.get(section).size() == KEYS.get(section).size());
+        List<String> folders = ShortcutOrder.groups((String)backup.sections.get("group-order").get("ids"));
+        require(version == 3 || folders.size()==3);
+        for (String section : KEYS.keySet()) {
+            List<String> expected=folderSection(section)?folders:KEYS.get(section);
+            require(backup.sections.get(section).keySet().equals(new HashSet<>(expected)));
+        }
         Map<String,Object> appearance = backup.sections.get("appearance");
         if (Boolean.TRUE.equals(appearance.get("solid-dark")) && Boolean.TRUE.equals(appearance.get("match-wallpaper")))
             appearance.put("match-wallpaper", false);
@@ -188,7 +197,13 @@ final class SettingsBackup {
 
     private void write(Context app) throws IOException {
         for (String section : KEYS.keySet()) {
-            SharedPreferences.Editor edit = app.getSharedPreferences(section, 0).edit();
+            SharedPreferences prefs=app.getSharedPreferences(section,0);
+            SharedPreferences.Editor edit=prefs.edit();
+            if(folderSection(section)) {
+                for(String key:prefs.getAll().keySet()) {
+                    if(ShortcutOrder.custom(key) && !sections.get(section).containsKey(key))edit.remove(key);
+                }
+            }
             sections.get(section).forEach((key, value) -> {
                 if (value == null) edit.remove(key);
                 else if (value instanceof Boolean) edit.putBoolean(key, (Boolean)value);

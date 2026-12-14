@@ -34,6 +34,7 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
   claimMenu();
   configureWindow();
   panel=MenuPanel.create(this,getClass());
+  if(getClass()==CustomFolderActivity.class)panel.folderId=getIntent().getStringExtra(MenuPanel.FOLDER_ID);
   panel.restore(state);
   getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
       android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,panel::handleBack);
@@ -65,8 +66,8 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
   if(activeMenu.get()==this)activeMenu.clear();
   super.onDestroy();
  }
- @Override public void navigate(Class<?> target){
-  startActivity(new Intent(this,target).setAction(PREVIEW));
+ @Override public void navigate(Class<?> target,String folderId){
+  startActivity(new Intent(this,target).setAction(PREVIEW).putExtra(MenuPanel.FOLDER_ID,folderId));
   finish();
  }
  @Override public void closePanel(){finish();}
@@ -91,6 +92,7 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
   w.setAttributes(a);
   TabletAppearance.apply(this,card);
   super.setContentView(backdrop);
+  panel.animateEntry(card);
   backdrop.requestApplyInsets();
   // Hide the app underneath while Android draws the home wallpaper behind this window.
   if(match!=wasMatching)setTranslucent(!match);

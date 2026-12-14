@@ -29,9 +29,10 @@ final class FloatingPanel extends Dialog implements MenuPanel.Host {
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> panel.handleBack());
     }
 
-    @Override public void navigate(Class<?> target) {
+    @Override public void navigate(Class<?> target,String folderId) {
         panel.dispose();
         panel = MenuPanel.create(this, target);
+        panel.folderId=folderId;
         panel.resume();
     }
 
@@ -39,10 +40,21 @@ final class FloatingPanel extends Dialog implements MenuPanel.Host {
         card.setTag("side-tab-panel");
         card.setBackground(new WallpaperCard(panel, true));
         TabletAppearance.apply(panel, card);
-        setContentView(card);
+        int handleWidth=panel.hasReturnHandle()?panel.dp(48):0;
+        if(handleWidth>0){
+            LinearLayout row=new LinearLayout(panel);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            row.setOnClickListener(v->dismiss());
+            card.setClickable(true);
+            row.addView(panel.returnHandle(),new LinearLayout.LayoutParams(handleWidth,handleWidth));
+            row.addView(card,new LinearLayout.LayoutParams(panel.panelWidth(),panel.panelHeight()));
+            setContentView(row);
+        }else setContentView(card);
+        panel.animateEntry(card);
         Window window = getWindow();
         WindowManager.LayoutParams layout = window.getAttributes();
-        layout.width = panel.panelWidth();
+        layout.width = panel.panelWidth()+handleWidth;
         layout.height = panel.panelHeight();
         layout.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
         layout.x = panel.dp(8);

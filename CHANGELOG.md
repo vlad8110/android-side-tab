@@ -1,5 +1,10 @@
 # Release notes
 
+## 2.14-android — code 20
+
+- Create custom app folders from setup and access them from the floating card or full-screen preview. Folder names, contents, icons, and order are included in backups.
+- Tap the attached left handle on a subcard to return to the shortcuts card. Card entry motion respects Android’s animator duration setting.
+
 ## 2.13-android — code 19
 
 - **Match phone wallpaper** follows artwork shared by the active home wallpaper on floating cards. Fold Wallpapers 2.1 supplies an image for each screen and orientation.

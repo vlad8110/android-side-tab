@@ -11,11 +11,14 @@ import java.util.*;
 class MenuPanel extends ContextThemeWrapper {
  interface Host {
   Window getWindow();
-  void navigate(Class<?> target);
+  default void navigate(Class<?> target){navigate(target,null);}
+  void navigate(Class<?> target,String folderId);
   void closePanel();
   void displayPanel(LinearLayout card);
  }
 
+ static final String FOLDER_ID="folder-id";
+ String folderId;
  final Host host;
  final Class<?> screen;
  boolean pickerOpen,iconPickerOpen,disposed;
@@ -36,10 +39,12 @@ class MenuPanel extends ContextThemeWrapper {
  }
  void restore(Bundle state){
   if(state==null)return;
+  if(screen==CustomFolderActivity.class)folderId=state.getString(FOLDER_ID,folderId);
   pickerOpen=state.getBoolean("picker-open",false);
   iconPickerOpen=state.getBoolean("icon-picker-open",false);
  }
  void save(Bundle state){
+  if(folderId!=null)state.putString(FOLDER_ID,folderId);
   state.putBoolean("picker-open",pickerOpen);
   state.putBoolean("icon-picker-open",iconPickerOpen);
  }
@@ -74,7 +79,7 @@ class MenuPanel extends ContextThemeWrapper {
  }
  boolean editable(){return true;}
  String emptyMessage(){return "Tap + to add apps";}
- String choicesKey(){if(screen==SettingsMenuActivity.class)return "settings";return screen==DevMenuActivity.class?"development":"social";}
+ String choicesKey(){if(screen==CustomFolderActivity.class)return folderId;if(screen==SettingsMenuActivity.class)return "settings";return screen==DevMenuActivity.class?"development":"social";}
  List<AppCatalog.Entry> choices(){return CardApps.load(this,choicesKey());}
  void saveChoices(List<AppCatalog.Entry> apps){org.json.JSONArray items=new org.json.JSONArray();try{for(AppCatalog.Entry app:apps){org.json.JSONObject item=new org.json.JSONObject();item.put("label",app.label);item.put("package",app.pkg);items.put(item);}getSharedPreferences("card-apps",0).edit().putString(choicesKey(),items.toString()).apply();NotificationTracker.changed();}catch(org.json.JSONException e){Toast.makeText(this,"Could not save app choices",Toast.LENGTH_SHORT).show();}}
  String pickerTitle(){return "Add apps";}
@@ -139,8 +144,26 @@ class MenuPanel extends ContextThemeWrapper {
  private void measurePanel(){
   WindowMetrics metrics=getSystemService(WindowManager.class).getCurrentWindowMetrics();
   android.graphics.Insets safe=metrics.getWindowInsets().getInsetsIgnoringVisibility(PanelBackdrop.SAFE_AREA);
-  cardWidth=Math.min(dp(360),metrics.getBounds().width()-safe.left-safe.right-dp(24));
+  cardWidth=Math.min(dp(360),metrics.getBounds().width()-safe.left-safe.right-dp(56));
   cardHeight=Math.min(dp(400),metrics.getBounds().height()-Math.max(dp(100),safe.top+safe.bottom+dp(16)));
+ }
+ boolean hasReturnHandle(){return screen!=ShortcutMenuActivity.class;}
+ private boolean entered;
+ void animateEntry(LinearLayout card){
+  if(entered)return;
+  entered=true;
+  if(!android.animation.ValueAnimator.areAnimatorsEnabled())return;
+  card.setTranslationX(dp(18));
+  card.animate().translationX(0f).setDuration(180)
+      .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+ }
+ View returnHandle(){
+  TextView handle=control(getString(R.string.return_to_main),this::mainPanel);
+  handle.setText("‹");
+  handle.setTextSize(26);
+  handle.setBackground(iconPlate(true));
+  handle.setTooltipText(getString(R.string.return_to_main));
+  return handle;
  }
  int panelWidth(){return cardWidth;}
  int panelHeight(){return cardHeight;}
