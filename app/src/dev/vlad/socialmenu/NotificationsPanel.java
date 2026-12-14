@@ -26,6 +26,7 @@ final class NotificationsPanel extends MenuPanel {
  void snooze(AppCatalog.Entry app,long until,String duration){boolean saved=NotificationTracker.changeAlertState(app.pkg,until);Toast.makeText(this,saved?"Snoozed "+duration:"Could not save snooze. Try again.",Toast.LENGTH_SHORT).show();}
  void dismiss(AppCatalog.Entry app){boolean saved=NotificationTracker.changeAlertState(app.pkg,0);Toast.makeText(this,saved?"Dismissed":"Could not dismiss. Try again.",Toast.LENGTH_SHORT).show();}
  void snoozeOptions(AppCatalog.Entry app){customTime=null;snoozeTarget=app;showMenu();}
+ @Override void swipeRight(){if(snoozeTarget==null)finish();else handleBack();}
  void handleBack(){if(customTime!=null){customTime=null;showMenu();}else if(snoozeTarget!=null){snoozeTarget=null;showMenu();}else mainPanel();}
  void snoozePicker(LinearLayout card,AppCatalog.Entry app){
   ScrollView scroll=new ScrollView(this);LinearLayout optionsCard=new LinearLayout(this);optionsCard.setOrientation(LinearLayout.VERTICAL);scroll.addView(optionsCard);card.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -50,7 +51,7 @@ final class NotificationsPanel extends MenuPanel {
  @Override void showMenu(){
   String anchor=null;int top=0;if(list!=null&&!rows.isEmpty()){int first=list.getFirstVisiblePosition();if(first<rows.size())anchor=rows.get(first).pkg;if(list.getChildCount()>0)top=list.getChildAt(0).getTop();}
   badgeUpdates.clear();rows=choices();int width=panelWidth();int rowHeight=Math.max(dp(1)+1,(panelHeight()-dp(14)-dp(12)-dp(HEADER_HEIGHT)-dp(24))/4);
-  LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(12),dp(14),dp(12),dp(12));
+  LinearLayout card=new SwipeCard(this);card.setPadding(dp(12),dp(14),dp(12),dp(12));
   LinearLayout header=cardHeader();
   header.setPadding(dp(18)-dp(12),0,dp(18)-dp(12),0);
   ImageView bell=new ImageView(this);bell.setImageResource(R.drawable.shortcut_bell);header.addView(bell,new LinearLayout.LayoutParams(dp(23),dp(23)));TextView title=label("Notifications",16,0xffe7edf2);title.setPadding(dp(8),0,0,0);header.addView(title,new LinearLayout.LayoutParams(0,dp(44),1));title.setGravity(Gravity.CENTER_VERTICAL);TextView total=label(String.valueOf(NotificationTracker.allTotal()),12,0xffb9c6cc);header.addView(total);card.addView(header);

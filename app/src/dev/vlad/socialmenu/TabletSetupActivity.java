@@ -112,6 +112,10 @@ public final class TabletSetupActivity extends Activity {
   action(content,"Display over other apps",overlay?"Allowed. This lets the tab float above other apps.":"Required for the floating edge tab.",()->settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,true));
   boolean alerts=getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this,NotificationTracker.class));
   action(content,"Notification access",alerts?"Enabled. App alerts are collected in the Notifications card.":"Optional. Read and dismiss app alerts, keep icon counts, and snooze them inside the card.",()->settings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS,false));
+  Switch alertsFirst=new Switch(this);alertsFirst.setText(R.string.alerts_first);alertsFirst.setTextColor(Color.WHITE);
+  alertsFirst.setChecked(getSharedPreferences("appearance",0).getBoolean(EdgeTabService.ALERTS_FIRST,true));
+  alertsFirst.setOnCheckedChangeListener((button,checked)->getSharedPreferences("appearance",0).edit().putBoolean(EdgeTabService.ALERTS_FIRST,checked).apply());
+  content.addView(alertsFirst,new LinearLayout.LayoutParams(-1,-2));alertsFirst.setMinHeight(dp(52));
   action(content,"Recent apps access",RecentApps.permitted(this)?"Enabled. The edge panel can show your four recent apps.":"Optional. Usage Access supplies the recent-app icons.",()->settings(Settings.ACTION_USAGE_ACCESS_SETTINGS,true));
   content.addView(text("Card backgrounds",18,Color.WHITE));
   Switch floating=new Switch(this);floating.setText(R.string.keep_app_visible);floating.setTextColor(Color.WHITE);

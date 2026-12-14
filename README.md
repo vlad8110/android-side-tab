@@ -1,6 +1,6 @@
 # Android Side Tab
 
-A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.17-android (code 23)**.
+A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.18-android (code 24)**.
 
 - **Add app folder** in setup creates a named, empty folder. It appears first on the shortcuts card. Swipe the folder row for more, tap + to add apps, or tap the folder icon to change it. Backups include custom folder names, apps, icons, and order.
 - Four-column Social, Dev tools and Settings groups, with editable names, icons and membership.
@@ -23,6 +23,10 @@ Install JDK 17, Python 3.9+, zsh, zip, Android SDK platform 36, build-tools 36.0
 Both APKs disable debugging and use the version declared in `app/AndroidManifest.xml`. The core variant has no launcher activity; it is opened through its exported activities. The standalone Side Tab app icon always opens setup, where **Open shortcuts** previews the panel without overlay access.
 
 Signing is unchanged: builds use the configured keystore, or the existing ignored local debug key in `.local/`. The owner must supply the original release signing configuration before publishing or distributing updates: `SIDE_TAB_KEYSTORE`, `SIDE_TAB_KEY_ALIAS`, `SIDE_TAB_STORE_PASSWORD` and `SIDE_TAB_KEY_PASSWORD`. Never commit signing keys. Both variants share a package name and must use the same certificate to update one another.
+
+Swipe left on the main card to open Notifications. Swipe right inside a folder to return to the main card, then swipe right again to close. On Notifications, swipe right on the header or background to close. Individual alert rows keep their dismiss and snooze gestures. The scrollable folder strip keeps its horizontal scrolling.
+
+Tapping the edge tab opens Notifications when Side Tab has waiting alerts. Turn off **Open Notifications when alerts are waiting** in setup to always start on the main card.
 
 ## Backgrounds and privacy
 
@@ -58,7 +62,7 @@ Enable **Recent apps access** in setup. The panel shows up to four distinct laun
 
 ## Settings backup
 
-Choose **Back up settings** in setup to save a JSON file through Android Files. It includes built-in and custom folders, their names, icons, ordered app choices, folder order, four Favorites, appearance switches and handle position. The file is unencrypted and can reveal which apps you use. Store it privately. This release writes backup format 3 and also reads formats 1 and 2. Older backups default to keeping the current app visible.
+Choose **Back up settings** in setup to save a JSON file through Android Files. It includes built-in and custom folders, their names, icons, ordered app choices, folder order, four Favorites, appearance switches and handle position. The file is unencrypted and can reveal which apps you use. Store it privately. This release writes backup format 4 and also reads formats 1 through 3. Older backups default to keeping the current app visible.
 
 Choose **Restore settings**, select a trusted backup and confirm replacement. Side Tab validates the format, version and values before offering to restore. Apps missing on the new device stay in the saved choices until installed. Background photos, notification data, recent history, permissions, service activation and automation scripts are excluded. Re-select a photo and grant permissions separately on a new device. Restoring leaves any existing private photo on the device.
 

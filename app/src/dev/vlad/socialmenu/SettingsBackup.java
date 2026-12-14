@@ -23,7 +23,7 @@ final class SettingsBackup {
         KEYS.put("folder-icons", folders);
         KEYS.put("favorite-apps", Arrays.asList("slot-0", "slot-1", "slot-2", "slot-3"));
         KEYS.put("group-order", Collections.singletonList("ids"));
-        KEYS.put("appearance", Arrays.asList("solid-dark", "match-wallpaper", "monochrome", "keep-app-visible"));
+        KEYS.put("appearance", Arrays.asList("solid-dark", "match-wallpaper", "monochrome", "keep-app-visible", EdgeTabService.ALERTS_FIRST));
         KEYS.put("edge-tab", Collections.singletonList("position"));
     }
     private final Map<String,Map<String,Object>> sections = new LinkedHashMap<>();
@@ -49,7 +49,7 @@ final class SettingsBackup {
         StringWriter text = new StringWriter();
         try (JsonWriter writer = new JsonWriter(text)) {
             writer.setIndent("  ");
-            writer.beginObject().name(VERSION).value(3);
+            writer.beginObject().name(VERSION).value(4);
             for (Map.Entry<String,Map<String,Object>> section : capture(app).sections.entrySet()) {
                 writer.name(section.getKey()).beginObject();
                 for (Map.Entry<String,Object> item : section.getValue().entrySet()) {
@@ -97,7 +97,7 @@ final class SettingsBackup {
                 if (VERSION.equals(section)) {
                     require(version == 0 && reader.peek() == JsonToken.NUMBER);
                     version = reader.nextInt();
-                    require(version >= 1 && version <= 3);
+                    require(version >= 1 && version <= 4);
                     continue;
                 }
                 List<String> keys = KEYS.get(section);
@@ -120,8 +120,13 @@ final class SettingsBackup {
             require(!appearance.containsKey("keep-app-visible"));
             appearance.put("keep-app-visible", null); // Older backups get the floating default.
         }
+        if (version < 4) {
+            Map<String,Object> appearance = backup.sections.get("appearance");
+            require(!appearance.containsKey(EdgeTabService.ALERTS_FIRST));
+            appearance.put(EdgeTabService.ALERTS_FIRST, null);
+        }
         List<String> folders = ShortcutOrder.groups((String)backup.sections.get("group-order").get("ids"));
-        require(version == 3 || folders.size()==3);
+        require(version >= 3 || folders.size()==3);
         for (String section : KEYS.keySet()) {
             List<String> expected=folderSection(section)?folders:KEYS.get(section);
             require(backup.sections.get(section).keySet().equals(new HashSet<>(expected)));

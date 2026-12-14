@@ -21,6 +21,6 @@ public final class UnlockShortcutsActivity extends Activity {
  void open(){if(opened||isFinishing()||isDestroyed())return;opened=true;
   EdgeTabService service=EdgeTabService.running.get();
   if(service!=null&&!getSystemService(KeyguardManager.class).isKeyguardLocked())service.openShortcuts();
-  else if(!getSystemService(KeyguardManager.class).isKeyguardLocked())startActivity(new Intent(this,ShortcutMenuActivity.class));
+  else if(!getSystemService(KeyguardManager.class).isKeyguardLocked())startActivity(EdgeTabService.edgeActivity(this));
   finish();}
 }

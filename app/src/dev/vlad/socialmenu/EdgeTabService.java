@@ -29,13 +29,21 @@ public final class EdgeTabService extends Service {
   service.floating.showTriggerPulse(key);
   return true;
  }
+ static final String ALERTS_FIRST="alerts-first";
+ static Class<?> edgeDestination(Context context){
+  return context.getSharedPreferences("appearance",0).getBoolean(ALERTS_FIRST,true)
+      && NotificationTracker.hasCardAlerts(context)?NotificationsMenuActivity.class:ShortcutMenuActivity.class;
+ }
+ static Intent edgeActivity(Context context){
+  return new Intent(context,edgeDestination(context)).setAction(MenuActivity.PREVIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+ }
  void openShortcuts(){
   if(getSystemService(KeyguardManager.class).isKeyguardLocked()){
    startActivity(new Intent(this,UnlockShortcutsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
   }else if(keepAppVisible(this)){
-   showFloating(ShortcutMenuActivity.class,null);
+   showFloating(edgeDestination(this),null);
   }else{
-   startActivity(new Intent(this,ShortcutMenuActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+   startActivity(edgeActivity(this));
   }
  }
  private void showFloating(Class<?> screen,Bundle state){

@@ -11,7 +11,7 @@ import java.util.*;
 
 /** Full-screen preview and exported automation entry points. */
 public class MenuActivity extends Activity implements MenuPanel.Host {
- private static final String PREVIEW="dev.vlad.socialmenu.PREVIEW";
+ static final String PREVIEW="dev.vlad.socialmenu.PREVIEW";
  static final Set<MenuActivity> visibleCards=Collections.newSetFromMap(new IdentityHashMap<>());
  static WeakReference<MenuActivity> activeMenu=new WeakReference<>(null);
  private final TriggerPulse triggerPulse=new TriggerPulse();

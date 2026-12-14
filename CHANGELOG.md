@@ -1,5 +1,9 @@
 # Release notes
 
+## 2.18-android — code 24
+
+- Swipe between the main card, folders and Notifications. Tap the edge tab to open waiting notifications directly, or disable that shortcut in setup. Settings backups include the new switch.
+
 ## 2.17-android — code 23
 
 - Map the Fold8 volume rocker on each physical display, independently of the drawer. Adjust either screen from setup. Mapped volume shortcuts light the corresponding half red, including after screen rotation.

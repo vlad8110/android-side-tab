@@ -41,4 +41,5 @@
     <string name="marker_position">Marker position</string>
     <string name="save_marker_position">Save position</string>
     <string name="use_device_layout">Use device layout</string>
+    <string name="alerts_first">Open Notifications when alerts are waiting</string>
 </resources>

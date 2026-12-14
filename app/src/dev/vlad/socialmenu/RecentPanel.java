@@ -20,6 +20,7 @@ final class RecentPanel extends MenuPanel {
   if(!RecentApps.permitted(this))return "Enable Recent apps access in setup.";
   return loading?"Loading recent apps…":"No recent apps in the last 7 days.";
  }
+ @Override void swipeRight(){finish();}
  @Override boolean editable(){return false;}
  @Override String cardTitle(){return "Recent Apps";}
  @Override List<AppCatalog.Entry> choices(){return new ArrayList<>(RecentApps.cached(this));}

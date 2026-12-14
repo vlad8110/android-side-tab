@@ -28,6 +28,7 @@
   <instrumentation android:name="dev.vlad.socialmenu.FloatingWallpaperCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <instrumentation android:name="dev.vlad.socialmenu.CardMotionCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <instrumentation android:name="dev.vlad.socialmenu.RockerMapCheck" android:targetPackage="dev.vlad.socialmenu"/>
+  <instrumentation android:name="dev.vlad.socialmenu.CardSwipeCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <application android:label="Temporary card checks" android:allowBackup="false">
     <service android:name="dev.vlad.socialmenu.PatternWallpaper" android:exported="true"
         android:permission="android.permission.BIND_WALLPAPER">
