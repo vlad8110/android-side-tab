@@ -19,12 +19,15 @@ public final class EdgeTabService extends Service {
       || !Settings.canDrawOverlays(service) || !MenuActivity.visibleCards.isEmpty()
       || service.getSystemService(KeyguardManager.class).isKeyguardLocked()
       || !service.getSystemService(PowerManager.class).isInteractive())return false;
+  if(service.floating!=null && service.floating.isRetracting())service.dismissFloating();
   if(service.floating!=null && service.floating.isShowing()){
    service.floating.navigate(screen);
   }else{
    service.showFloating(screen,null);
   }
-  return service.floating!=null && service.floating.isShowing();
+  if(service.floating==null || !service.floating.isShowing())return false;
+  service.floating.showTriggerPulse();
+  return true;
  }
  void openShortcuts(){
   if(getSystemService(KeyguardManager.class).isKeyguardLocked()){

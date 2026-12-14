@@ -14,6 +14,7 @@ import android.window.OnBackInvokedDispatcher;
 /** One right-edge drawer for all floating cards. Only the drawer moves during a slide. */
 final class FloatingPanel extends Dialog implements MenuPanel.Host {
     private static final long SLIDE_MS = 240;
+    private final TriggerPulse triggerPulse = new TriggerPulse();
     private final int handleTop;
     private FrameLayout drawer;
     private EdgeHandle handle;
@@ -117,6 +118,8 @@ final class FloatingPanel extends Dialog implements MenuPanel.Host {
         return panel.screen;
     }
 
+    void showTriggerPulse() { triggerPulse.show(getWindow(), true); }
+
     boolean isRetracting() { return closing; }
 
     @Override public void cancel() { closePanel(); }
@@ -129,6 +132,7 @@ final class FloatingPanel extends Dialog implements MenuPanel.Host {
     }
 
     @Override protected void onStop() {
+        triggerPulse.clear();
         drawer.animate().cancel();
         panel.dispose();
         super.onStop();

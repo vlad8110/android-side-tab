@@ -1,6 +1,6 @@
 # Android Side Tab
 
-A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.15-android (code 21)**.
+A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.16-android (code 22)**.
 
 - **Add app folder** in setup creates a named, empty folder. It appears first on the shortcuts card. Swipe the folder row for more, tap + to add apps, or tap the folder icon to change it. Backups include custom folder names, apps, icons, and order.
 - Four-column Social, Dev tools and Settings groups, with editable names, icons and membership.
@@ -101,6 +101,8 @@ To avoid launching any activity, use **Send Intent** with target **Broadcast**, 
 | Notifications | `dev.vlad.socialmenu.NotificationsMenuActivity` | `dev.vlad.socialmenu.OPEN_NOTIFICATIONS` |
 
 The foreground instrumentation check exercises both mappings with a disposable MacroDroid fixture, including repeated button presses, rejection of a sender without the permission, and the full-screen opt-out.
+
+When a mapped shortcut opens a card, a small silver marker briefly lights up near the volume rocker. It follows screen rotation and stays still with animations disabled. Side Tab shows one marker per delivered shortcut action.
 
 Renaming a group preserves its component and stored membership. MacroDroid owns the hold/double-press trigger; the APK does not intercept hardware keys. Back returns from groups/history/notifications to the main panel, cancels app picking, or steps out of snooze editing. Back on the main panel and outside taps close the panel. Launching an app closes the cards.
 

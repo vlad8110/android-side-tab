@@ -78,11 +78,37 @@ public final class ForegroundAppCheck extends Instrumentation {
         view.findViewsWithText(matches,title,View.FIND_VIEWS_WITH_TEXT);
         return !matches.isEmpty() && find(view,"Back")!=null;
     }
+    private boolean hasTriggerPulse(){
+        for(View root:WindowInspector.getGlobalWindowViews()){
+            if(root.isShown() && root.getLayoutParams() instanceof WindowManager.LayoutParams){
+                WindowManager.LayoutParams w=(WindowManager.LayoutParams)root.getLayoutParams();
+                if("Shortcut trigger feedback".contentEquals(w.getTitle())){
+                    if((w.flags & WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)==0 ||
+                            (w.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)==0)
+                        throw new AssertionError("Feedback must pass through taps and focus");
+                    android.graphics.Rect bounds=root.getContext().getSystemService(WindowManager.class).getCurrentWindowMetrics().getBounds();
+                    int rotation=root.getDisplay().getRotation();
+                    int[] location=new int[2];
+                    root.getLocationOnScreen(location);
+                    boolean beside;
+                    switch(rotation){
+                        case Surface.ROTATION_90: beside=w.width>w.height && location[1]<bounds.height()/4;break;
+                        case Surface.ROTATION_180: beside=w.height>w.width && location[0]<bounds.width()/4;break;
+                        case Surface.ROTATION_270: beside=w.width>w.height && location[1]>bounds.height()/2;break;
+                        default: beside=w.height>w.width && location[0]>bounds.width()/2;break;
+                    }
+                    if(!beside)throw new AssertionError("Pulse should track the rocker side after rotation");
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
     void broadcastButtons(String original,int color)throws IOException{
         // A caller without MacroDroid's signature permission cannot force an overlay.
         shell("am broadcast -a dev.vlad.socialmenu.OPEN_SOCIAL -p dev.vlad.socialmenu");
         waitForIdleSync();
-        runOnMainSync(()->{if(panel()!=null)throw new AssertionError("Untrusted broadcast opened panel");});
+        runOnMainSync(()->{if(panel()!=null||hasTriggerPulse())throw new AssertionError("Untrusted broadcast activated feedback or panel");});
         String relay="am broadcast -f 0x20 -n com.arlosoft.macrodroid/.ButtonSender -a dev.vlad.socialmenu.OPEN_";
         String[] actions={"SOCIAL","DEV","SETTINGS","NOTIFICATIONS"};
         String[] titles={"Social & dating","Dev tools","Settings","Notifications"};
@@ -90,7 +116,9 @@ public final class ForegroundAppCheck extends Instrumentation {
             String title=titles[i];
             shell(relay+actions[i]);
             await(()->floatingTitle(title),"Direct button must open "+title);
+            await(this::hasTriggerPulse,"Accepted macro should pulse beside the rocker");
             verify(original,color);
+            await(()->!hasTriggerPulse(),"Feedback must expire");
         }
         shell(relay+"SHORTCUTS");
         await(()->find(panel(),"Open Notifications")!=null,"Direct button opens main card");
@@ -106,6 +134,7 @@ public final class ForegroundAppCheck extends Instrumentation {
             String title=titles[i];
             shell("am start -a android.intent.action.MAIN -f 0x10000000 -n dev.vlad.socialmenu/."+names[i]);
             await(()->floatingTitle(title),"Button must open floating "+title);
+            await(this::hasTriggerPulse,"Launch Activity trigger should pulse");
             // Launch Activity can briefly pause the app. It must resume behind the card.
             long end=SystemClock.elapsedRealtime()+3000;
             while(!original.equals(resumed()) && SystemClock.elapsedRealtime()<end)SystemClock.sleep(50);
@@ -120,6 +149,7 @@ public final class ForegroundAppCheck extends Instrumentation {
         shell("am start -W -a android.intent.action.MAIN -n dev.vlad.socialmenu/.MenuActivity");
         await(()->MenuActivity.activeMenu.get()!=null && MenuActivity.activeMenu.get().hasWindowFocus(),
             "Full-screen button must honor the floating mode opt-out");
+        await(this::hasTriggerPulse,"Full-screen trigger must pulse without needing overlay access");
         if(!resumed().contains("dev.vlad.socialmenu/.MenuActivity"))throw new AssertionError("Full-screen fallback");
         runOnMainSync(()->MenuActivity.activeMenu.get().finish());
         await(()->MenuActivity.visibleCards.isEmpty(),"Full-screen button dismissed");
@@ -159,11 +189,17 @@ public final class ForegroundAppCheck extends Instrumentation {
             if(appPixel()!=color)throw new AssertionError("Fixture's first resumed frame missing");
             String original=resumed();
             if(!original.contains(APP))throw new AssertionError(original);
+            shell("input keyevent KEYCODE_VOLUME_UP");
+            runOnMainSync(()->{if(hasTriggerPulse()||panel()!=null)throw new AssertionError("Unmapped volume key activated Side Tab");});
+            shell("input keyevent KEYCODE_VOLUME_DOWN");
+
             for(boolean match:new boolean[]{false,true}){
                 WallpaperSource.setMode(c,match?WallpaperSource.Mode.MATCH:WallpaperSource.Mode.PHOTO_OR_DEFAULT);
                 runOnMainSync(()->EdgeTabService.running.get().handle.performClick());
                 await(()->panel()!=null&&panel().hasWindowFocus(),"Edge must open panel");verify(original,color);
+                runOnMainSync(()->{if(hasTriggerPulse())throw new AssertionError("Edge tap triggered volume feedback");});
                 click("Open Social & dating");verify(original,color);
+                runOnMainSync(()->{if(hasTriggerPulse())throw new AssertionError("Folder tap triggered volume feedback");});
                 shell("input keyevent KEYCODE_BACK");
                 await(()->find(panel(),"Open Notifications")!=null,"System Back returns to main card");
                 click("Open Social & dating");

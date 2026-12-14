@@ -14,6 +14,8 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
  private static final String PREVIEW="dev.vlad.socialmenu.PREVIEW";
  static final Set<MenuActivity> visibleCards=Collections.newSetFromMap(new IdentityHashMap<>());
  static WeakReference<MenuActivity> activeMenu=new WeakReference<>(null);
+ private final TriggerPulse triggerPulse=new TriggerPulse();
+ private boolean pendingPulse;
  private MenuPanel panel;
  MenuPanel panel(){return panel;}
 
@@ -26,8 +28,9 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
   super.onCreate(state);
   // Preserve the existing Launch Activity components without keeping an Activity
   // in front of the user's app. Navigation inside setup's preview stays full-screen.
-  if(state==null && isButtonEntry() && !PREVIEW.equals(getIntent().getAction())
-      && EdgeTabService.openButton(getClass())){
+  pendingPulse=state==null && isButtonEntry() && !PREVIEW.equals(getIntent().getAction());
+  if(pendingPulse && EdgeTabService.openButton(getClass())){
+   pendingPulse=false;
    finish();
    return;
   }
@@ -52,13 +55,26 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
   if(getSystemService(KeyguardManager.class).isKeyguardLocked()){finish();return;}
   panel.resume();
  }
+ @Override public void onWindowFocusChanged(boolean focused){
+  super.onWindowFocusChanged(focused);
+  if(focused)showPendingPulse();
+ }
+ private void showPendingPulse(){
+  if(pendingPulse && !isFinishing()){
+   pendingPulse=false;
+   triggerPulse.show(getWindow(),false);
+  }
+ }
  @Override protected void onNewIntent(Intent intent){
   super.onNewIntent(intent);setIntent(intent);claimMenu();panel.showMenu();
+  pendingPulse=isButtonEntry() && !PREVIEW.equals(intent.getAction());
+  if(hasWindowFocus())showPendingPulse();
  }
  @Override protected void onSaveInstanceState(Bundle state){
   panel.save(state);super.onSaveInstanceState(state);
  }
  @Override protected void onStop(){
+  triggerPulse.clear();
   visibleCards.remove(this);EdgeTabService.cardsChanged();super.onStop();
  }
  @Override protected void onDestroy(){

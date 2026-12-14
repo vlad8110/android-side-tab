@@ -1,5 +1,9 @@
 # Release notes
 
+## 2.16-android — code 22
+
+- Show a brief rocker-shaped indicator when a mapped shortcut opens a card, including when the drawer is already open. Ordinary volume changes, drawer taps and setup previews do not trigger it.
+
 ## 2.15-android — code 21
 
 - The floating card slides out from the right edge with the edge tab attached. Tap the tab to retract the drawer. Back from the main card and tapping outside also slide it closed. Android’s reduced-motion setting applies in both directions.
