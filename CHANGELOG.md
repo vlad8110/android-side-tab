@@ -1,5 +1,9 @@
 # Release notes
 
+## 2.15-android — code 21
+
+- The floating card slides out from the right edge with the edge tab attached. Tap the tab to retract the drawer. Back from the main card and tapping outside also slide it closed. Android’s reduced-motion setting applies in both directions.
+
 ## 2.14-android — code 20
 
 - Create custom app folders from setup and access them from the floating card or full-screen preview. Folder names, contents, icons, and order are included in backups.

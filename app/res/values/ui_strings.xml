@@ -35,4 +35,5 @@
     <string name="create_folder">Create</string>
     <string name="folder_name">Folder name</string>
     <string name="enter_folder_name">Enter a folder name</string>
+    <string name="close_drawer">Close shortcut drawer</string>
 </resources>

@@ -1,6 +1,6 @@
 # Android Side Tab
 
-A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.14-android (code 20)**.
+A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.15-android (code 21)**.
 
 - **Add app folder** in setup creates a named, empty folder. It appears first on the shortcuts card. Swipe the folder row for more, tap + to add apps, or tap the folder icon to change it. Backups include custom folder names, apps, icons, and order.
 - Four-column Social, Dev tools and Settings groups, with editable names, icons and membership.
@@ -26,7 +26,7 @@ Signing is unchanged: builds use the configured keystore, or the existing ignore
 
 ## Backgrounds and privacy
 
-**Keep current app visible** is on by default. Tap the right-edge handle to open a near-black card over the current app. Folder navigation, pickers and Notifications use the same overlay window. Back or a tap outside the main card closes it. The underlying activity can remain resumed. Apps that restrict overlays or pause when they lose input focus may behave differently. Selecting an app shortcut deliberately switches apps.
+**Keep current app visible** is on by default. Tap the right-edge handle to slide the shortcut drawer over the current app. The handle moves with the drawer at your chosen height. Tap it again to slide the drawer back into the edge. Folder navigation, pickers and Notifications use the same overlay window. Back or a tap outside the main card closes it. The underlying activity can remain resumed. Apps that restrict overlays or pause when they lose input focus may behave differently. Selecting an app shortcut deliberately switches apps.
 
 Turn **Keep current app visible** off for the full-screen backdrop. **Open shortcuts** in setup always previews this layout. The background fills the window with soft navy and burgundy shading, while the card stays clear of the system bars and display cutout. This mode covers the current app and can pause it. The running-tab notification opens the floating card.
 

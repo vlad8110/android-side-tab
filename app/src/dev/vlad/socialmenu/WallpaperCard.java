@@ -6,13 +6,14 @@ import android.graphics.drawable.Drawable;
 
 final class WallpaperCard extends Drawable {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final boolean usePhoto, floatingMatch;
+    private final boolean usePhoto, floatingMatch, docked;
     final boolean systemWallpaper, solidDark;
     private final float radius, stroke;
 
     WallpaperCard(Context context) { this(context, false); }
 
     WallpaperCard(Context context, boolean floating) {
+        docked = floating;
         WallpaperSource.Mode mode = WallpaperSource.mode(context);
         solidDark = TabletAppearance.monochrome(context) || mode == WallpaperSource.Mode.SOLID;
         boolean match = mode == WallpaperSource.Mode.MATCH;
@@ -27,7 +28,9 @@ final class WallpaperCard extends Drawable {
     @Override public void draw(Canvas canvas) {
         RectF bounds = new RectF(getBounds());
         Path clip = new Path();
-        clip.addRoundRect(bounds, radius, radius, Path.Direction.CW);
+        RectF outline = new RectF(bounds);
+        if (docked) outline.right += radius + stroke;
+        clip.addRoundRect(outline, radius, radius, Path.Direction.CW);
         int checkpoint = canvas.save();
         canvas.clipPath(clip);
         Bitmap photo = usePhoto ? WallpaperSource.current() : null;
@@ -54,8 +57,8 @@ final class WallpaperCard extends Drawable {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(stroke);
         paint.setColor(systemWallpaper ? 0xff858585 : 0xff666666);
-        bounds.inset(stroke/2,stroke/2);
-        canvas.drawRoundRect(bounds, radius, radius, paint);
+        outline.inset(stroke/2,stroke/2);
+        canvas.drawRoundRect(outline, radius, radius, paint);
         paint.setStyle(Paint.Style.FILL);
     }
 

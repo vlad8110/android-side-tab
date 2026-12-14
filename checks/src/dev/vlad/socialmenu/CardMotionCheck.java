@@ -58,7 +58,7 @@ public final class CardMotionCheck extends Instrumentation {
         }
         return null;
     }
-    private void tap(String label){
+    private android.graphics.Rect tap(String label){
         long end=SystemClock.uptimeMillis()+8000;
         android.graphics.Rect before=null;
         while(SystemClock.uptimeMillis()<end){
@@ -68,7 +68,7 @@ public final class CardMotionCheck extends Instrumentation {
                 sendTouch(down,MotionEvent.ACTION_DOWN,rect);
                 SystemClock.sleep(65);
                 sendTouch(down,MotionEvent.ACTION_UP,rect);
-                return;
+                return rect;
             }
             before=rect;
             SystemClock.sleep(120);
@@ -94,32 +94,53 @@ public final class CardMotionCheck extends Instrumentation {
         shell("settings put global animator_duration_scale "+(motion?"2":"0"));
         await(()->ValueAnimator.areAnimatorsEnabled()==motion,"Android animation setting did not apply");
         await(()->MenuActivity.visibleCards.isEmpty(),"Preview should close before the edge tab opens");
-        tap("Shortcut edge tab");
-        await(()->floatingCard()!=null && named("Open Reading")!=null,"Shortcut must open a floating card");
-        final boolean[] observed={false};
+        final boolean[] movedIn={false},movedOut={false};
         Choreographer.FrameCallback frames=new Choreographer.FrameCallback(){
+            private float previous=Float.NaN;
             public void doFrame(long time){
                 View card=floatingCard();
-                if(card!=null && find(card,"Rename Reading")!=null && card.getTranslationX()>0)observed[0]=true;
+                if(card==null)previous=Float.NaN;
+                else {
+                    float x=((View)card.getParent()).getTranslationX();
+                    if(x<previous)movedIn[0]=true;
+                    if(x>previous)movedOut[0]=true;
+                    previous=x;
+                }
                 Choreographer.getInstance().postFrameCallback(this);
             }
         };
         main(()->Choreographer.getInstance().postFrameCallback(frames));
         try{
+            android.graphics.Rect resting=tap("Shortcut edge tab");
+            await(()->floatingCard()!=null && named("Open Reading")!=null &&
+                    ((View)floatingCard().getParent()).getTranslationX()==0,"Shortcut drawer must open and settle");
+            main(()->{
+                View card=floatingCard(),handle=named("Close shortcut drawer");
+                check(handle!=null,"Main drawer needs attached tab");
+                int[] c=new int[2],h=new int[2];
+                card.getLocationOnScreen(c); handle.getLocationOnScreen(h);
+                check(c[0]+card.getWidth()==resting.right,"Drawer must reach the physical right edge");
+                check(h[0]+handle.getWidth()==c[0],"Tab must touch the card");
+                check(Math.abs(h[1]-resting.top)<=1,"Tab must keep its chosen height: closed="+resting+" open="+h[1]+" cardTop="+c[1]+" requested="+EdgeTabService.running.get().layout.y);
+            });
             tap("Open Reading");
-            await(()->floatingCard()!=null && find(floatingCard(),"Rename Reading")!=null &&
-                    floatingCard().getTranslationX()==0,"Folder must open and settle in overlay");
+            await(()->floatingCard()!=null && named("Rename Reading")!=null,"Custom folder must open in overlay");
+            main(()->{
+                check(named("Settings")!=null,"Added app must reopen inside its custom folder");
+                check(!getTargetContext().getSharedPreferences("card-apps",0).contains("settings"),"Built-in Settings folder was overwritten");
+            });
+            tap("Back");
+            await(()->named("Open Reading")!=null,"Back must return to the main drawer");
+            main(()->check("symbol:star".equals(named("Open Reading").getTag()),"Custom icon was lost"));
+            tap("Close shortcut drawer");
+            await(()->floatingCard()==null && named("Shortcut edge tab")!=null,"Tapping the grip must retract the drawer");
+            check(movedIn[0]==motion && movedOut[0]==motion,"Both slide directions must follow Android's animation setting");
+            tap("Shortcut edge tab");
+            await(()->floatingCard()!=null && floatingCard().hasWindowFocus() && named("Open Reading")!=null,
+                    "Reopened drawer must receive keyboard focus before system Back");
+            shell("input keyevent KEYCODE_BACK");
+            await(()->floatingCard()==null && named("Shortcut edge tab")!=null,"System Back must retract the drawer");
         }finally{main(()->Choreographer.getInstance().removeFrameCallback(frames));}
-        main(()->{
-            check(named("Settings")!=null,"Added app must reopen inside its custom folder");
-            check(!getTargetContext().getSharedPreferences("card-apps",0).contains("settings"),"Built-in Settings folder was overwritten");
-        });
-        check(observed[0]==motion,"Visible folder motion must follow Android's animator setting");
-        tap("Back to main card");
-        await(()->floatingCard()!=null && named("Open Reading")!=null,"Tapping attached handle must return to hub");
-        main(()->check("symbol:star".equals(named("Open Reading").getTag()),"Custom icon was lost"));
-        shell("input keyevent KEYCODE_BACK");
-        await(()->floatingCard()==null,"Back must dismiss overlay");
     }
 
     public void onCreate(Bundle state){super.onCreate(state);start();}
@@ -132,7 +153,7 @@ public final class CardMotionCheck extends Instrumentation {
         TabletSetupActivity setup=(TabletSetupActivity)startActivitySync(new Intent(getTargetContext(),TabletSetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_MULTIPLE_TASK));settle();
         main(()->{View create=find(setup.getWindow().getDecorView(),"Add app folder");check(create!=null,"Setup must offer creation of additional app folders");create.performClick();});settle();
         main(()->{EditText name=null;for(View root:WindowInspector.getGlobalWindowViews()){EditText candidate=input(root);if(candidate!=null&&candidate.isShown())name=candidate;}check(name!=null,"New folder has a name field");name.setText("Reading");View create=named("Create");check(create!=null,"Folder dialog has Create");create.performClick();});settle();
-        main(()->setup.startForegroundService(service));
+        main(()->{setup.getSharedPreferences("edge-tab",0).edit().putFloat("position",.2f).apply();setup.startForegroundService(service);});
         main(()->{View preview=find(setup.getWindow().getDecorView(),"Open shortcuts");preview.performClick();});settle();
         main(()->{View folder=named("Open Reading");check(folder!=null,"Created folder appears in main card");folder.performClick();});settle();
         main(()->{

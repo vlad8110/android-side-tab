@@ -1,18 +1,30 @@
 package dev.vlad.socialmenu;
 
+import android.animation.ValueAnimator;
 import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Insets;
 import android.os.Bundle;
 import android.view.*;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.window.OnBackInvokedDispatcher;
 
-/** One compact overlay window for all cards. No Activity is launched during navigation. */
+/** One right-edge drawer for all floating cards. Only the drawer moves during a slide. */
 final class FloatingPanel extends Dialog implements MenuPanel.Host {
+    private static final long SLIDE_MS = 240;
+    private final int handleTop;
+    private FrameLayout drawer;
+    private EdgeHandle handle;
+    private LinearLayout content;
     private MenuPanel panel;
+    private boolean closing;
+    private int travel;
 
-    FloatingPanel(Context windowContext) {
+    FloatingPanel(Context windowContext, int handleTop) {
         super(windowContext, android.R.style.Theme_Material_Dialog_NoActionBar);
+        this.handleTop = handleTop;
         Window window = getWindow();
         window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
         window.setBackgroundDrawableResource(android.R.color.transparent);
@@ -25,11 +37,16 @@ final class FloatingPanel extends Dialog implements MenuPanel.Host {
         panel.restore(state);
         panel.resume();
         show();
+        if (state == null && ValueAnimator.areAnimatorsEnabled()) {
+            drawer.setTranslationX(travel);
+            slideTo(0, null);
+        }
         getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> panel.handleBack());
     }
 
     @Override public void navigate(Class<?> target,String folderId) {
+        if (closing) return;
         panel.dispose();
         panel = MenuPanel.create(this, target);
         panel.folderId=folderId;
@@ -37,34 +54,62 @@ final class FloatingPanel extends Dialog implements MenuPanel.Host {
     }
 
     @Override public void displayPanel(LinearLayout card) {
+        Window window = getWindow();
+        WindowMetrics metrics = panel.getSystemService(WindowManager.class).getMaximumWindowMetrics();
+        Insets safe = metrics.getWindowInsets().getInsetsIgnoringVisibility(PanelBackdrop.SAFE_AREA);
+        if (drawer == null) {
+            drawer = new FrameLayout(panel);
+            drawer.setOnClickListener(v -> closePanel());
+            drawer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            handle = new EdgeHandle(panel);
+            handle.setContentDescription(panel.getString(R.string.close_drawer));
+            handle.setOnClickListener(v -> closePanel());
+            setContentView(drawer);
+        } else {
+            drawer.removeView(content);
+            drawer.removeView(handle);
+        }
+        content = card;
         card.setTag("side-tab-panel");
         card.setBackground(new WallpaperCard(panel, true));
+        card.setClickable(true);
         TabletAppearance.apply(panel, card);
-        int handleWidth=panel.hasReturnHandle()?panel.dp(48):0;
-        if(handleWidth>0){
-            LinearLayout row=new LinearLayout(panel);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            row.setOnClickListener(v->dismiss());
-            card.setClickable(true);
-            row.addView(panel.returnHandle(),new LinearLayout.LayoutParams(handleWidth,handleWidth));
-            row.addView(card,new LinearLayout.LayoutParams(panel.panelWidth(),panel.panelHeight()));
-            setContentView(row);
-        }else setContentView(card);
-        panel.animateEntry(card);
-        Window window = getWindow();
+
+        int handleWidth = panel.dp(48), handleHeight = panel.dp(64), height = panel.panelHeight();
+        travel = panel.panelWidth() + safe.right;
+        card.setPadding(card.getPaddingLeft(), card.getPaddingTop(),
+                card.getPaddingRight() + safe.right, card.getPaddingBottom());
+        FrameLayout.LayoutParams body = new FrameLayout.LayoutParams(travel, height, Gravity.TOP | EdgeHandle.DOCK_EDGE);
+        drawer.addView(card, body);
+
+        int top = EdgePosition.clamp(handleTop + (handleHeight - height) / 2, safe.top,
+                metrics.getBounds().height() - safe.bottom - height);
+        FrameLayout.LayoutParams grip = new FrameLayout.LayoutParams(handleWidth, handleHeight, Gravity.TOP | EdgeHandle.GRIP_EDGE);
+        grip.topMargin = EdgePosition.clamp(handleTop - top, 0, height - handleHeight);
+        drawer.addView(handle, grip);
+
         WindowManager.LayoutParams layout = window.getAttributes();
-        layout.width = panel.panelWidth()+handleWidth;
-        layout.height = panel.panelHeight();
-        layout.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
-        layout.x = panel.dp(8);
+        layout.width = travel + handleWidth;
+        layout.height = height;
+        layout.gravity = EdgeHandle.DOCK_EDGE | Gravity.TOP;
+        layout.x = 0;
+        layout.y = top;
+        layout.setFitInsetsTypes(0);
+        layout.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         layout.windowAnimations = 0;
-        layout.flags &= ~WindowManager.LayoutParams.FLAG_DIM_BEHIND;
         window.setAttributes(layout);
     }
 
+    private void slideTo(int target, Runnable finished) {
+        drawer.animate().translationX(target).setDuration(SLIDE_MS)
+                .setInterpolator(new DecelerateInterpolator()).withEndAction(finished).start();
+    }
+
     void refreshBadges() {
-        if (isShowing()) panel.updateBadges();
+        if (isShowing()) {
+            handle.invalidate();
+            panel.updateBadges();
+        }
     }
 
     Class<?> saveScreen(Bundle state) {
@@ -72,9 +117,19 @@ final class FloatingPanel extends Dialog implements MenuPanel.Host {
         return panel.screen;
     }
 
-    @Override public void closePanel() { dismiss(); }
+    boolean isRetracting() { return closing; }
+
+    @Override public void cancel() { closePanel(); }
+
+    @Override public void closePanel() {
+        if (closing) return;
+        closing = true;
+        if (isShowing() && ValueAnimator.areAnimatorsEnabled()) slideTo(travel, this::dismiss);
+        else dismiss();
+    }
 
     @Override protected void onStop() {
+        drawer.animate().cancel();
         panel.dispose();
         super.onStop();
     }
