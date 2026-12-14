@@ -1,36 +1,70 @@
 # Android Side Tab
 
-A personal Android edge panel with editable app cards, Favorites, recent apps and notification management. Requires Android 13 or newer. Current version is **2.19-android (code 25)**.
+Side Tab puts your app folders, Favorites, recent apps and notifications on the right edge of your screen. On a Samsung Galaxy Z Fold, you can move the handle down to thumb height on the cover or inner screen. On a large Android phone or tablet, you can open a reading folder or snooze an alert while the page you were reading stays visible.
 
-- **Add app folder** in setup creates a named, empty folder. It appears first on the shortcuts card. Swipe the folder row for more, tap + to add apps, or tap the folder icon to change it. Backups include custom folder names, apps, icons, and order.
-- Four-column Social, Dev tools and Settings groups, with editable names, icons and membership.
-- Four Favorites above four Recent Apps. Notifications stays at the far right.
-- Drag groups, group apps and Favorites to reorder them. Accessibility actions offer equivalent move, edit and removal controls.
-- Notification previews, retained counts, swipe dismissal and inline/custom snoozing.
-- A draggable edge handle and an optional lock-screen tab that still requires normal device unlocking.
-- Launcher setup in the standalone installer, plus exported activities for hardware-button automations configured separately.
+**Android 13 or newer · Version 2.19-android (25)**
 
-## Build
+| Galaxy Z Fold · dark cards | Tablet · E Ink mode |
+| --- | --- |
+| <img src="docs/images/fold-shortcuts.png" width="300" alt="Dark phone card with app folders, Favorites, Recent Apps and a notification count on the bell"> | <img src="docs/images/tablet-shortcuts.png" width="300" alt="White tablet card with a handle on its left, reading and file folders, Favorites and recent apps"> |
 
-Install JDK 17, Python 3.9+, zsh, zip, Android SDK platform 36, build-tools 36.0.0 and current SDK command-line tools for lint. Set `ANDROID_SDK_ROOT` and `JAVA_HOME` if needed.
+## First setup on a sideloaded installation
 
-```sh
-./build.sh                 # Core automation variant: SocialMenu.apk
-./build-standalone.sh      # Recommended installer with app icon: release/SideTab-tablet.apk
-./tests/run.sh
-```
+1. Install the standalone **SideTab-tablet.apk** and open **Side Tab** from its app icon. This installer works on phones and tablets. To build it yourself, see [Build](#build).
+2. For notification management, tap **Notification access** and select **Side Tab notifications**. If Android shows a **Restricted setting** message, acknowledge it and return to Side Tab. Scroll down and tap **App settings** to open Android’s **App info** page. You can also reach it from **Android Settings → Apps → Side Tab**.
+3. On **App info**, open the **⋮** menu in the upper-right corner and choose **Allow restricted settings**. Confirm if Android asks. Do this only for an APK whose source you trust. If Android already lets you grant notification access, go straight to step 4. Menu wording varies by device. [Android’s restricted settings guide](https://support.google.com/android/answer/12623953?hl=en)
+4. Return to **Side Tab → Notification access → Side Tab notifications** and enable access. This is the step that lets Side Tab read and manage alerts. For the optional lock-screen handle, use **Lock-screen tab → Side Tab on lock screen** and enable that service separately.
 
-Both APKs disable debugging and use the version declared in `app/AndroidManifest.xml`. The core variant has no launcher activity; it is opened through its exported activities. The standalone Side Tab app icon always opens setup, where **Open shortcuts** previews the panel without overlay access.
+| In Side Tab setup | On Android’s App info page |
+| --- | --- |
+| <img src="docs/images/app-settings.png" width="380" alt="The App settings button circled near the bottom of Side Tab setup"> | <img src="docs/images/allow-restricted-settings.png" width="380" alt="Side Tab App info with the three-dot menu open and an arrow pointing to Allow restricted settings"> |
 
-Signing is unchanged: builds use the configured keystore, or the existing ignored local debug key in `.local/`. The owner must supply the original release signing configuration before publishing or distributing updates: `SIDE_TAB_KEYSTORE`, `SIDE_TAB_KEY_ALIAS`, `SIDE_TAB_STORE_PASSWORD` and `SIDE_TAB_KEY_PASSWORD`. Never commit signing keys. Both variants share a package name and must use the same certificate to update one another.
+### Start the tab
 
-Swipe left on the main card to open Notifications. Swipe right inside a folder to return to the main card, then swipe right again to close. On Notifications, swipe right on the header or background to close. Individual alert rows keep their dismiss and snooze gestures. The scrollable folder strip keeps its horizontal scrolling.
+| In Side Tab setup | What to do |
+| --- | --- |
+| **Display over other apps** | Allow Side Tab to appear on top, then return and tap **Start side tab**. Drag the handle up or down the right edge and tap it to open the drawer. |
+| **Recent apps access** | Enable Usage Access to show recently opened apps and clear retained alert counts when you open their apps elsewhere. |
+| **Keep current app visible** | Leave this on for a floating drawer over your current app. Tap the attached handle again to slide it closed. |
+| **Running indicator** | Allow Side Tab to show its own running notification if you want it. **Notification access**, above, controls alerts from other apps. |
 
-Tapping the edge tab opens Notifications when Side Tab has waiting alerts. Turn off **Open Notifications when alerts are waiting** in setup to always start on the main card.
+To try the layout before granting overlay access, tap **Open shortcuts** in setup. The app icon always takes you back to setup.
 
-## Backgrounds and privacy
+## Navigate on a Fold or tablet
 
-Enable **E Ink mode** in setup for the AINOTE 2 project’s recommended white cards, black outlines, high-contrast text and monochrome icons. The switch also changes setup and the edge handle. Turning it off restores your previous appearance, including a saved photo or wallpaper match.
+- **From the main card**, tap a folder, a Favorite or a recent app. Swipe left across the card to see Notifications. Swipe right to close. If you have more folders than fit across the top, swipe the folder strip to browse them.
+- **Inside a folder**, tap **+ Add app** to fill a slot. Tap the folder icon to change its symbol and tap the name or pencil to rename it. Swipe right to return to the main card. To make a folder like **Read** below, choose **Add app folder** in setup.
+- **For frequent switches**, pin up to four Favorites or tap **Recent Apps** to expand the four visible recents to as many as eight. Hold and drag folders or Favorites to put the ones you use most near your thumb.
+
+<img src="docs/images/reading-folder.png" width="320" alt="An E Ink folder named Read with Kindle, Play Books, Libby and empty Add app slots">
+
+## Manage notifications from the edge
+
+With notification access enabled, Side Tab groups ordinary alerts by app. It saves a short preview on the device and clears the captured alert from Android’s notification shade. Calls, alarms and ongoing notifications stay in the shade. Each row shows an app’s count and latest available preview.
+
+<img src="docs/images/notification-card.png" width="350" alt="Notifications card showing one Drive upload alert with a preview and the dismiss and snooze gesture hint">
+
+| On the Notifications card | Result |
+| --- | --- |
+| Tap an app’s row | Open that app and clear its retained count. |
+| Swipe the row left | Dismiss that app’s waiting alerts. |
+| Swipe the row right | Snooze that app’s waiting alerts for one hour. |
+| Hold the row | Choose **30 minutes**, **2 hours**, **Tomorrow at 9 AM** or **Custom time**. |
+| Swipe right across the header | Close the card without acting on a row. |
+
+By default, tapping the edge handle takes you straight to Notifications when alerts are waiting. Turn off **Open Notifications when alerts are waiting** in setup if you prefer to open your shortcuts first. You can still tap the bell or swipe left to reach alerts.
+
+## E Ink mode
+
+Open **Side Tab → Card backgrounds → E Ink mode**. The white paper background, dark text, black borders and monochrome icons follow the recommended palette from the [AINOTE 2 Side Tab project](https://github.com/vlad8110/ainote2-side-tab). The palette applies to setup, the handle and the cards. It works on a Fold’s color display as well as on tablets. Turn it off to return to your saved photo, wallpaper match or dark cards.
+
+<img src="docs/images/e-ink-settings.png" width="380" alt="Side Tab setup showing notification access, recent apps access and the enabled Keep current app visible and E Ink mode switches">
+
+## Privacy
+
+**The developer collects no data.** Side Tab runs on your device, has no Internet permission and sends no analytics. Notification access lets it read alert titles and previews. It keeps bounded previews in private app storage so you can read, dismiss or snooze them. The photo picker grants access to the image you choose, and Side Tab keeps a scaled private copy. **Back up settings** writes only when you choose a destination. The exported file includes settings and app choices and excludes notification history, recent activity and photos.
+
+## Wallpaper and display options
 
 **Keep current app visible** is on by default. Tap the right-edge handle to slide the shortcut drawer over the current app. The handle moves with the drawer at your chosen height. Tap it again to slide the drawer back into the edge. Folder navigation, pickers and Notifications use the same overlay window. Back or a tap outside the main card closes it. The underlying activity can remain resumed. Apps that restrict overlays or pause when they lose input focus may behave differently. Selecting an app shortcut deliberately switches apps.
 
@@ -48,13 +82,13 @@ In full-screen mode matching displays one continuous wallpaper across the screen
 
 **Remove background** deletes the private copy. With both switches off and no image selected, the near-black card keeps a faint tint derived from `WallpaperManager.getWallpaperColors()`, updating when wallpaper colors change. When colors are unavailable the card stays neutral. The app never reads system wallpaper image files.
 
-Overlay access enables the floating handle. Notification access lets the card read, retain and dismiss ordinary app alerts. Usage Access supplies recent apps and clears retained counts when apps open. The optional Accessibility service supplies a lock-screen handle; it cannot read screen content, take screenshots, filter keys or perform gestures.
+The optional Accessibility service supplies the lock-screen handle. Its configuration disables screen-content access, screenshots, key filtering and gestures. Opening a card from the lock screen requires your normal device unlock.
 
 Notification titles and bounded previews stay in private app preferences until the app opens or the user dismisses them. New retained captures are limited to 256 entries. At capacity, additional alerts remain in Android's notification drawer and still contribute to counts; opening apps frees capacity. Previously saved history is preserved. Saves precede Android dismissal, and idle usage polls no longer repeatedly serialize an unchanged ledger.
 
 Snooze supports one hour by swipe, or 30 minutes, two hours, tomorrow at 9 AM and a custom local date/time. Preset options scroll on short screens with Back kept visible; unfinished custom snoozes survive recreation. Android can defer wakeups during deep idle.
 
-Photos/Screenshots automation entries require local scripts and MacroDroid configuration. Source control contains no personal images, phone backups, notification history or private signing material.
+Photos/Screenshots automation entries require local scripts and MacroDroid configuration.
 
 ## Folders and Recent Apps
 
@@ -67,6 +101,20 @@ Enable **Recent apps access** in setup. The panel shows up to four distinct laun
 Choose **Back up settings** in setup to save a JSON file through Android Files. It includes built-in and custom folders, their names, icons, ordered app choices, folder order, four Favorites, appearance switches and handle position. The file is unencrypted and can reveal which apps you use. Store it privately. This release writes backup format 5 and also reads formats 1 through 4. Older backups default to keeping the current app visible.
 
 Choose **Restore settings**, select a trusted backup and confirm replacement. Side Tab validates the format, version and values before offering to restore. Apps missing on the new device stay in the saved choices until installed. Background photos, notification data, recent history, permissions, service activation and automation scripts are excluded. Re-select a photo and grant permissions separately on a new device. Restoring leaves any existing private photo on the device.
+
+## Build
+
+Install JDK 17, Python 3.9+, zsh, zip, Android SDK platform 36, build-tools 36.0.0 and current SDK command-line tools for lint. Set `ANDROID_SDK_ROOT` and `JAVA_HOME` if needed.
+
+```sh
+./build.sh                 # Core automation variant: SocialMenu.apk
+./build-standalone.sh      # Recommended installer with app icon: release/SideTab-tablet.apk
+./tests/run.sh
+```
+
+Both APKs disable debugging and use the version declared in `app/AndroidManifest.xml`. The core variant has no launcher activity; it is opened through its exported activities. The standalone Side Tab app icon always opens setup, where **Open shortcuts** previews the panel without overlay access.
+
+Signing is unchanged: builds use the configured keystore, or the existing ignored local debug key in `.local/`. The owner must supply the original release signing configuration before publishing or distributing updates: `SIDE_TAB_KEYSTORE`, `SIDE_TAB_KEY_ALIAS`, `SIDE_TAB_STORE_PASSWORD` and `SIDE_TAB_KEY_PASSWORD`. Never commit signing keys. Both variants share a package name and must use the same certificate to update one another.
 
 ## Verification
 
@@ -86,7 +134,7 @@ for serial in emulator-5580 emulator-5582; do
 done
 ```
 
-The full suite has ten JVM test programs and 27 instrumentation entries. The runner resets permissions/state per entry and rebinds the listener after instrumentation restarts the process. Checks cover real notification capture/retention/snoozing, capacity overflow, navigation, native drag, accessibility actions, layout, style overrides, real photo-picker cancellation/selection and background persistence across process restart after deleting the original image. The foreground check verifies that the same app remains visible and resumed while navigating the floating card. Checks also cover floating artwork and fallback after replacing a live wallpaper, full-screen default styling, system wallpaper changes and alignment across the card edge, folder icons, settings backup and restore, and actual recent-app launches with Usage Access off and on.
+The full suite has ten JVM test programs and 29 instrumentation entries. The runner resets permissions/state per entry and rebinds the listener after instrumentation restarts the process. Checks cover real notification capture/retention/snoozing, capacity overflow, navigation, native drag, accessibility actions, layout, style overrides, real photo-picker cancellation/selection and background persistence across process restart after deleting the original image. The foreground check verifies that the same app remains visible and resumed while navigating the floating card. Checks also cover floating artwork and fallback after replacing a live wallpaper, full-screen default styling, system wallpaper changes and alignment across the card edge, folder icons, settings backup and restore, and actual recent-app launches with Usage Access off and on.
 
 Results are written to ignored `checks/build/results/`; lint reports go to `build/reports/lint/`. Lint treats warnings as errors. The narrow exceptions are documented uses of SDK 36, user-enabled Usage Access, third-party icon resource lookup, and a GestureDetector that already calls `performClick`. The SDK-only photo picker uses the native Activity result callbacks; their deprecation is suppressed locally instead of adding AndroidX solely for that wrapper. Only Android 13 and 14 use the legacy edge-to-edge window setting. Drawable's required deprecated `getOpacity` override is also localized.
 
