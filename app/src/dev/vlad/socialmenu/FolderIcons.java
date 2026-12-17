@@ -1,5 +1,6 @@
 package dev.vlad.socialmenu;
 
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.widget.ImageView;
 import java.util.ArrayList;
@@ -34,9 +35,9 @@ final class FolderIcons {
         return null;
     }
 
-    static String selected(MenuPanel card, String key) {
+    static String selected(Context card, String key) {
         String id = card.getSharedPreferences("folder-icons", 0).getString(key, AUTO);
-        if (AUTO.equals(id) || symbol(id) != null || card.launchable(id)) return id;
+        if (AUTO.equals(id) || symbol(id) != null || IconPacks.valid(id) || CardApps.launchable(card,id)) return id;
         // An uninstalled or disabled app should not leave an invisible shortcut.
         return AUTO;
     }
@@ -62,7 +63,27 @@ final class FolderIcons {
         return options;
     }
 
-    static String render(MenuPanel card, ImageView icon, String id, String first, int size) {
+    static String appIcon(MenuPanel card,String pkg){
+        String id=card.getSharedPreferences("app-icons",0).getString(pkg,AUTO);
+        return AUTO.equals(id)||isPreset(id)||IconPacks.valid(id)||card.launchable(id)?id:AUTO;
+    }
+
+    static void selectApp(MenuPanel card,String pkg,String id){
+        SharedPreferences.Editor prefs=card.getSharedPreferences("app-icons",0).edit();
+        if(AUTO.equals(id))prefs.remove(pkg);else prefs.putString(pkg,id);
+        prefs.apply();
+    }
+
+    static void renderApp(MenuPanel card,ImageView icon,String pkg,int size){
+        render(card,icon,appIcon(card,pkg),pkg,size);
+    }
+
+    static String render(Context card, ImageView icon, String id, String first, int size) {
+        if(id.startsWith("pack:")){
+            android.graphics.drawable.Drawable image=IconPacks.drawable(card,id);
+            if(image!=null){icon.setImageDrawable(image);return id;}
+            id=AUTO;
+        }
         if (AUTO.equals(id)) {
             if (first == null) {
                 icon.setImageResource(R.drawable.shortcut_folder);

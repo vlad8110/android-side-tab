@@ -1,12 +1,17 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" package="dev.vlad.socialmenu" android:versionCode="25" android:versionName="2.19-android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" package="dev.vlad.socialmenu" android:versionCode="37" android:versionName="2.29-android">
   <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36" tools:ignore="OldTargetApi" />
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+  <uses-feature android:name="android.hardware.location" android:required="false" />
   <queries>
-    <intent><action android:name="android.service.wallpaper.WallpaperService" /></intent>
+    <intent><action android:name="org.adw.launcher.THEMES" /></intent>
+    <intent><action android:name="com.novalauncher.THEME" /></intent>
+    <intent><action android:name="com.gau.go.launcherex.theme" /></intent>
+    <intent><action android:name="com.anddoes.launcher.THEME" /></intent>
     <intent>
       <action android:name="android.intent.action.MAIN" />
       <category android:name="android.intent.category.HOME" />
@@ -55,7 +60,8 @@
     <activity android:name=".SettingsMenuActivity" android:exported="true" android:launchMode="singleTop" android:excludeFromRecents="true" android:taskAffinity="" />
     <activity android:name=".RockerCalibrationActivity" android:exported="false" android:theme="@style/TabletSetupTheme" />
     <activity android:name=".CustomFolderActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" />
-    <activity android:name=".ShortcutMenuActivity" android:exported="false" android:launchMode="singleTop" android:excludeFromRecents="true" android:taskAffinity="" />
+    <activity android:name=".ShortcutMenuActivity" android:label="@string/main_card_activity" android:exported="true" android:launchMode="singleTop" android:excludeFromRecents="true" android:taskAffinity="" />
+    <activity android:name=".SearchMenuActivity" android:label="@string/search_activity" android:exported="true" android:launchMode="singleTop" android:excludeFromRecents="true" android:taskAffinity="" />
     <activity android:name=".RecentMenuActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" />
     <activity android:name=".UnlockShortcutsActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:showWhenLocked="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     <activity android:name=".EdgeSetupActivity" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />

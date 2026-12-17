@@ -1,6 +1,5 @@
 package dev.vlad.socialmenu;
 import android.content.*;
-import android.content.pm.*;
 import android.content.res.*;
 import android.graphics.*;
 import android.graphics.drawable.*;
@@ -16,16 +15,49 @@ final class ThemedIcons {
    String component=xml.getAttributeValue(null,"component");if(component!=null&&component.contains("{"+pkg+"/")){int icon=res.getIdentifier(xml.getAttributeValue(null,"drawable"),"drawable","app.lawnchair.lawnicons.play");if(icon!=0)return res.getDrawable(icon,null);}
   }}
  }catch(Exception ignored){}return null;}
+ private static Drawable symbolFor(Context context, String pkg, Drawable original) {
+  if ("com.zhiliaoapp.musically".equals(pkg) || "com.termux".equals(pkg)) return null;
+  if (original instanceof AdaptiveIconDrawable &&
+      ((AdaptiveIconDrawable) original).getMonochrome() != null) return original;
+  return lawnchair(context, pkg);
+ }
+
+ static boolean drawSymbol(Canvas canvas, Drawable symbol, int size) {
+  if (symbol == null) return false;
+  if (symbol instanceof AdaptiveIconDrawable) {
+   // Tinting the whole adaptive icon turns its opaque background into a solid tile.
+   AdaptiveIconDrawable adaptive = (AdaptiveIconDrawable) symbol;
+   Drawable glyph = adaptive.getMonochrome();
+   if (glyph == null) glyph = adaptive.getForeground();
+   if (glyph == null) return false;
+   Drawable.ConstantState state = glyph.getConstantState();
+   if (state != null) glyph = state.newDrawable();
+   glyph = glyph.mutate();
+   glyph.setTint(FOREGROUND);
+   symbol = new AdaptiveIconDrawable(new ColorDrawable(BACKGROUND), glyph);
+   symbol.setBounds(0, 0, size, size);
+  } else {
+   symbol = symbol.mutate();
+   symbol.setTint(FOREGROUND);
+   int pad = Math.round(size * .21f);
+   symbol.setBounds(pad, pad, size - pad, size - pad);
+  }
+  symbol.draw(canvas);
+  return true;
+ }
+
  static Bitmap render(Context c,String pkg,int size){String key=pkg+":"+size;Bitmap hit=cache.get(key);if(hit!=null)return hit;if(ScriptShortcuts.macro(pkg)!=null){Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bitmap);Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);paint.setColor(BACKGROUND);canvas.drawCircle(size/2f,size/2f,size/2f,paint);Drawable icon=c.getDrawable(pkg.equals("shortcut:photos-to-devlog")?R.drawable.shortcut_photos:R.drawable.shortcut_screenshots).mutate();icon.setTint(FOREGROUND);int pad=Math.round(size*.17f);icon.setBounds(pad,pad,size-pad,size-pad);icon.draw(canvas);cache.put(key,bitmap);return bitmap;}try{
-  Drawable original=c.getPackageManager().getApplicationIcon(pkg),symbol=null;boolean adaptive=false;
-  if(original instanceof AdaptiveIconDrawable){Drawable mono=((AdaptiveIconDrawable)original).getMonochrome();if(mono!=null){symbol=mono.getConstantState()==null?mono:mono.getConstantState().newDrawable();adaptive=true;}}
-  if("com.zhiliaoapp.musically".equals(pkg)){Drawable alternate=lawnchair(c,pkg);if(alternate!=null){symbol=alternate;adaptive=false;}}
-  if(symbol==null)symbol=lawnchair(c,pkg);
-  if("com.zhiliaoapp.musically".equals(pkg)||"com.termux".equals(pkg)){symbol=null;adaptive=false;}
+  Drawable original = c.getPackageManager().getApplicationIcon(pkg);
   Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bitmap);Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);paint.setColor(BACKGROUND);canvas.drawCircle(size/2f,size/2f,size/2f,paint);
   Path clip=new Path();clip.addCircle(size/2f,size/2f,size/2f,Path.Direction.CW);canvas.clipPath(clip);
-  if(symbol!=null){symbol=symbol.mutate();symbol.setTint(FOREGROUND);if(adaptive){Drawable icon=new AdaptiveIconDrawable(new ColorDrawable(BACKGROUND),symbol);icon.setBounds(0,0,size,size);icon.draw(canvas);}else{int pad=Math.round(size*.21f);symbol.setBounds(pad,pad,size-pad,size-pad);symbol.draw(canvas);}}
-  else {Drawable icon=original.mutate();ColorMatrix gray=new ColorMatrix();gray.setSaturation(0);icon.setColorFilter(new ColorMatrixColorFilter(gray));icon.setBounds(0,0,size,size);icon.draw(canvas);}
+  if (!drawSymbol(canvas, symbolFor(c, pkg, original), size)) {
+   Drawable icon = original.mutate();
+   ColorMatrix gray = new ColorMatrix();
+   gray.setSaturation(0);
+   icon.setColorFilter(new ColorMatrixColorFilter(gray));
+   icon.setBounds(0, 0, size, size);
+   icon.draw(canvas);
+  }
   cache.put(key,bitmap);return bitmap;
  }catch(Exception e){return Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);}}
 }

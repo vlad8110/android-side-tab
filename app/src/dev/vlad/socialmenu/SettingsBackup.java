@@ -21,9 +21,12 @@ final class SettingsBackup {
         KEYS.put("card-names", folders);
         KEYS.put("card-apps", folders);
         KEYS.put("folder-icons", folders);
-        KEYS.put("favorite-apps", Arrays.asList("slot-0", "slot-1", "slot-2", "slot-3"));
-        KEYS.put("group-order", Collections.singletonList("ids"));
-        KEYS.put("appearance", Arrays.asList("solid-dark", "match-wallpaper", "monochrome", "keep-app-visible", EdgeTabService.ALERTS_FIRST, TabletAppearance.E_INK));
+        KEYS.put("app-icons", Collections.emptyList());
+        KEYS.put(AppSuggestions.EXCLUDED,Collections.emptyList());
+        List<String> favorites=new ArrayList<>();for(int i=0;i<ShortcutPanel.FAVORITE_COUNT;i++)favorites.add("slot-"+i);
+        KEYS.put("favorite-apps", favorites);
+        KEYS.put("group-order", Arrays.asList("ids","hidden"));
+        KEYS.put("appearance", Arrays.asList("solid-dark", "match-wallpaper", "monochrome", "keep-app-visible", EdgeTabService.ALERTS_FIRST, TabletAppearance.E_INK, TabletAppearance.LARGE_ICONS, TabletAppearance.HIDE_LABELS));
         KEYS.put("edge-tab", Collections.singletonList("position"));
     }
     private final Map<String,Map<String,Object>> sections = new LinkedHashMap<>();
@@ -33,13 +36,15 @@ final class SettingsBackup {
     }
 
     private static SettingsBackup capture(Context app) {
-        WallpaperSource.mode(app); // Repair conflicting legacy settings before export or rollback.
         SettingsBackup backup = new SettingsBackup();
         List<String> folders=ShortcutOrder.groups(app.getSharedPreferences("group-order",0).getString("ids",null));
         KEYS.forEach((section, keys) -> {
             Map<String,?> saved = app.getSharedPreferences(section, 0).getAll();
             Map<String,Object> values = new LinkedHashMap<>();
-            for (String key : folderSection(section) ? folders : keys) values.put(key, saved.get(key));
+            Collection<String> names=("app-icons".equals(section)||AppSuggestions.EXCLUDED.equals(section))?saved.keySet():folderSection(section)?folders:keys;
+            for (String key : names) values.put(key, saved.get(key));
+            // Keep the reserved field for older readers. Image data stays on this device.
+            if("appearance".equals(section))values.put("match-wallpaper",null);
             backup.sections.put(section, values);
         });
         return backup;
@@ -49,7 +54,7 @@ final class SettingsBackup {
         StringWriter text = new StringWriter();
         try (JsonWriter writer = new JsonWriter(text)) {
             writer.setIndent("  ");
-            writer.beginObject().name(VERSION).value(5);
+            writer.beginObject().name(VERSION).value(11);
             for (Map.Entry<String,Map<String,Object>> section : capture(app).sections.entrySet()) {
                 writer.name(section.getKey()).beginObject();
                 for (Map.Entry<String,Object> item : section.getValue().entrySet()) {
@@ -97,7 +102,7 @@ final class SettingsBackup {
                 if (VERSION.equals(section)) {
                     require(version == 0 && reader.peek() == JsonToken.NUMBER);
                     version = reader.nextInt();
-                    require(version >= 1 && version <= 5);
+                    require(version >= 1 && version <= 11);
                     continue;
                 }
                 List<String> keys = KEYS.get(section);
@@ -106,14 +111,34 @@ final class SettingsBackup {
                 reader.beginObject();
                 while (reader.hasNext()) {
                     String key = reader.nextName();
-                    require((keys.contains(key) || (folderSection(section) && ShortcutOrder.custom(key))) && !values.containsKey(key));
-                    values.put(key, readValue(reader, section));
+                    require((keys.contains(key) || (AppSuggestions.EXCLUDED.equals(section)&&isPackage(key)) || ("app-icons".equals(section) && (isPackage(key)||ScriptShortcuts.macro(key)!=null)) || (folderSection(section) && ShortcutOrder.custom(key))) && !values.containsKey(key));
+                    values.put(key, readValue(reader, section, key));
                 }
                 reader.endObject();
                 backup.sections.put(section, values);
             }
             reader.endObject();
+            if(version<10){
+                require(!backup.sections.containsKey(AppSuggestions.EXCLUDED));
+                backup.sections.put(AppSuggestions.EXCLUDED,new LinkedHashMap<>());
+            }
+            if(version<7){
+                require(!backup.sections.containsKey("app-icons"));
+                backup.sections.put("app-icons",new LinkedHashMap<>());
+            }
             require(reader.peek() == JsonToken.END_DOCUMENT && version > 0 && backup.sections.size() == KEYS.size());
+        }
+        if(version<9){
+            Map<String,Object> appearance=backup.sections.get("appearance");
+            for(String key:Arrays.asList(TabletAppearance.LARGE_ICONS,TabletAppearance.HIDE_LABELS)){
+                require(!appearance.containsKey(key));
+                appearance.put(key,null);
+            }
+        }
+        if(version<8){
+            Map<String,Object> order=backup.sections.get("group-order");
+            require(!order.containsKey("hidden"));
+            order.put("hidden",null);
         }
         if (version == 1) {
             Map<String,Object> appearance = backup.sections.get("appearance");
@@ -130,19 +155,28 @@ final class SettingsBackup {
             require(!appearance.containsKey(EdgeTabService.ALERTS_FIRST));
             appearance.put(EdgeTabService.ALERTS_FIRST, null);
         }
+        if(version<6){
+            Map<String,Object> favorites=backup.sections.get("favorite-apps");
+            for(int i=4;i<ShortcutPanel.FAVORITE_COUNT;i++){String key="slot-"+i;require(!favorites.containsKey(key));favorites.put(key,null);}
+        }
         List<String> folders = ShortcutOrder.groups((String)backup.sections.get("group-order").get("ids"));
         require(version >= 3 || folders.size()==3);
         for (String section : KEYS.keySet()) {
+            if("app-icons".equals(section)||AppSuggestions.EXCLUDED.equals(section))continue;
             List<String> expected=folderSection(section)?folders:KEYS.get(section);
             require(backup.sections.get(section).keySet().equals(new HashSet<>(expected)));
         }
         Map<String,Object> appearance = backup.sections.get("appearance");
-        if (Boolean.TRUE.equals(appearance.get("solid-dark")) && Boolean.TRUE.equals(appearance.get("match-wallpaper")))
-            appearance.put("match-wallpaper", false);
+        if (Boolean.TRUE.equals(appearance.get("match-wallpaper"))) appearance.put("solid-dark", true);
+        appearance.put("match-wallpaper",null);
         return backup;
     }
 
-    private static Object readValue(JsonReader reader, String section) throws IOException {
+    private static Object readValue(JsonReader reader, String section, String key) throws IOException {
+        if(AppSuggestions.EXCLUDED.equals(section)){
+            require(reader.peek()==JsonToken.BOOLEAN&&reader.nextBoolean());
+            return true;
+        }
         if (reader.peek() == JsonToken.NULL) { reader.nextNull(); return null; }
         if ("appearance".equals(section)) return reader.nextBoolean();
         if ("edge-tab".equals(section)) {
@@ -156,10 +190,17 @@ final class SettingsBackup {
         require(StandardCharsets.UTF_8.newEncoder().canEncode(value));
         switch (section) {
             case "card-names": require(!value.trim().isEmpty() && value.length() <= 32); break;
-            case "group-order": require(String.join(",", ShortcutOrder.groups(value)).equals(value)); break;
+            case "group-order":
+                List<String> ids="hidden".equals(key)?ShortcutOrder.hidden(value):ShortcutOrder.groups(value);
+                require(String.join(",",ids).equals(value));
+                break;
             case "card-apps": validateApps(value); break;
-            case "folder-icons": require(FolderIcons.isPreset(value) || isPackage(value)); break;
-            case "favorite-apps": require(isPackage(value) || ScriptShortcuts.macro(value) != null); break;
+            case "app-icons":
+            case "folder-icons": require(IconPacks.valid(value) || FolderIcons.isPreset(value) || isPackage(value)); break;
+            case "favorite-apps":
+                AppCatalog.Entry entry=AppCatalog.Entry.fromTarget("",value);
+                require((isPackage(entry.pkg)&&validActivity(entry.activity)) || ScriptShortcuts.macro(value)!=null);
+                break;
             default: throw new IOException();
         }
         return value;
@@ -169,22 +210,27 @@ final class SettingsBackup {
         return name.length() <= 255 && name.matches("[A-Za-z0-9_]+([.][A-Za-z0-9_]+)*");
     }
 
+    private static boolean validActivity(String name) {
+        return name==null || (name.length()<=512 && name.matches("[a-zA-Z0-9_$]+([.][a-zA-Z0-9_$]+)*"));
+    }
+
     private static void validateApps(String json) throws IOException {
         Set<String> apps = new HashSet<>();
         try (JsonReader reader = new JsonReader(new StringReader(json))) {
             reader.beginArray();
             while (reader.hasNext()) {
                 reader.beginObject();
-                String pkg = null, label = null;
+                String pkg = null, label = null, activity = null;
                 while (reader.hasNext()) {
                     String key = reader.nextName();
                     require(reader.peek() == JsonToken.STRING);
                     if ("package".equals(key) && pkg == null) pkg = reader.nextString();
+                    else if ("activity".equals(key) && activity == null) activity = reader.nextString();
                     else if ("label".equals(key) && label == null) label = reader.nextString();
                     else throw new IOException();
                 }
                 reader.endObject();
-                require(pkg != null && (isPackage(pkg) || ScriptShortcuts.macro(pkg) != null)
+                require(pkg != null && ((isPackage(pkg) && validActivity(activity)) || (activity==null && ScriptShortcuts.macro(pkg)!=null))
                         && apps.add(pkg) && apps.size() <= 1024 && label != null && label.length() <= 512);
             }
             reader.endArray();
@@ -209,6 +255,7 @@ final class SettingsBackup {
         for (String section : KEYS.keySet()) {
             SharedPreferences prefs=app.getSharedPreferences(section,0);
             SharedPreferences.Editor edit=prefs.edit();
+            if("app-icons".equals(section)||AppSuggestions.EXCLUDED.equals(section))edit.clear();
             if(folderSection(section)) {
                 for(String key:prefs.getAll().keySet()) {
                     if(ShortcutOrder.custom(key) && !sections.get(section).containsKey(key))edit.remove(key);

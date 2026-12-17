@@ -43,7 +43,7 @@ public final class CardSwipeCheck extends Instrumentation {
         }while(SystemClock.uptimeMillis()<end);
         throw new AssertionError(message);
     }
-    private void swipe(boolean right){swipe(right,this::card,.12f);}
+    private void swipe(boolean right){swipe(right,this::card,.96f);}
     private void swipe(boolean right,java.util.function.Supplier<View> target,float heightFraction){
         SystemClock.sleep(350);
         int[] xy=new int[2],size=new int[2];
@@ -65,7 +65,7 @@ public final class CardSwipeCheck extends Instrumentation {
 
     private boolean notificationsShowing(){
         View shown=card();
-        return shown!=null && shown.findViewById(android.R.id.list)!=null && find(shown,"Open Notifications")==null;
+        return shown!=null && shown.findViewById(android.R.id.list)!=null && "Notifications".contentEquals(shown.getAccessibilityPaneTitle());
     }
 
     private void tapEdge(){
@@ -79,14 +79,15 @@ public final class CardSwipeCheck extends Instrumentation {
         Intent service=new Intent(getTargetContext(),EdgeTabService.class);
         try{
             TabletSetupActivity setup=(TabletSetupActivity)startActivitySync(new Intent(getTargetContext(),TabletSetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            SetupPages.open(this,setup,"Tab behavior");
             String option="Open Notifications when alerts are waiting";
             View toggle=find(setup.getWindow().getDecorView(),option);
             if(!(toggle instanceof CompoundButton)||!((CompoundButton)toggle).isChecked())throw new AssertionError("Notifications-first switch must exist and default on");
             runOnMainSync(()->{setup.startForegroundService(service);setup.finish();});
-            tapEdge();await(()->find(card(),"Open Social & dating")!=null,"No alerts should open shortcuts");
-            runOnMainSync(()->find(card(),"Open Social & dating").performClick());
-            await(()->find(card(),"Rename group")!=null,"Folder missing");
-            swipe(true);await(()->find(card(),"Open Notifications")!=null,"Right swipe inside a folder must return to shortcuts");
+            tapEdge();await(()->find(card(),"Open Socials")!=null,"No alerts should open shortcuts");
+            runOnMainSync(()->find(card(),"Open Socials").performClick());
+            await(()->card().findViewWithTag("group-grid")!=null,"Folder missing");
+            swipe(true);await(()->card()!=null&&"Main card".contentEquals(card().getAccessibilityPaneTitle()),"Right swipe inside a folder must return to shortcuts");
             swipe(false);await(this::notificationsShowing,"Left swipe from shortcuts must open Notifications");
             swipe(true);await(()->card()==null,"Right swipe on Notifications background must close");
             runOnMainSync(()->NotificationTracker.counts=Collections.singletonMap("com.android.settings",1));
@@ -95,13 +96,17 @@ public final class CardSwipeCheck extends Instrumentation {
             await(this::notificationsShowing,"Swiping an alert row must leave the notification card open");
             swipe(true);await(()->card()==null,"Direct alert card did not close");
             TabletSetupActivity again=(TabletSetupActivity)startActivitySync(new Intent(getTargetContext(),TabletSetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            SetupPages.open(this,again,"Tab behavior");
             runOnMainSync(()->{find(again.getWindow().getDecorView(),option).performClick();
                 getTargetContext().getSharedPreferences("group-order",0).edit().putString("ids","social,development,settings,folder-0123456789abcdef0123456789abcdef").apply();
                 again.finish();});
-            tapEdge();await(()->find(card(),"Open Notifications")!=null,"Opt-out should open shortcuts despite alerts");
+            tapEdge();await(()->card()!=null&&"Main card".contentEquals(card().getAccessibilityPaneTitle()),"Opt-out should open shortcuts despite alerts");
             swipe(false,this::folderStrip,.5f);
-            await(()->find(card(),"Open Notifications")!=null && folderStrip().getScrollX()>0,"Folder strip should scroll independently");
-            swipe(true,this::card,.53f);await(()->card()==null,"Right swipe on shortcuts must close");
+            await(()->card()!=null&&"Main card".contentEquals(card().getAccessibilityPaneTitle()) && folderStrip().getScrollX()>0,"Folder strip should scroll independently");
+            swipe(true,this::folderStrip,.5f);
+            await(()->card()!=null&&folderStrip().getScrollX()==0,"Scroll back to the first folder before closing");
+            SystemClock.sleep(280);
+            swipe(true,this::folderStrip,.5f);await(()->card()==null,"Right swipe on shortcuts must close");
             runOnMainSync(()->getTargetContext().getSharedPreferences("appearance",0).edit()
                     .putBoolean("alerts-first",true).putBoolean("keep-app-visible",false).apply());
             tapEdge();await(this::notificationsShowing,"Full-screen edge tap with alerts must open Notifications");

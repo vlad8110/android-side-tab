@@ -13,7 +13,7 @@ public final class CardFlowCheck extends Instrumentation {
   await(()->NotificationTracker.running.get()!=null&&NotificationTracker.running.get().connected,"Notification listener connected");
   check(RecentApps.permitted(getTargetContext()),"Usage access available for opening apps outside cards");
   ShortcutMenuActivity shortcuts=(ShortcutMenuActivity)startActivitySync(new Intent(getTargetContext(),ShortcutMenuActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-  runOnMainSync(()->{View root=shortcuts.getWindow().getDecorView();check(text(root,"Notifications")&&text(root,"Settings"),"Replacement shortcuts visible");check(!text(root,"Dot")&&!text(root,"Screenshot"),"Old shortcuts absent");});
+  runOnMainSync(()->{View root=shortcuts.getWindow().getDecorView();check(text(root,"Alerts")&&text(root,"Settings"),"Replacement shortcuts visible");check(!text(root,"Dot")&&!text(root,"Screenshot"),"Old shortcuts absent");});
   runOnMainSync(()->NotificationTracker.appOpened(TEST));command(901,1,false,"post");command(902,2,false,"post");command(903,1,true,"post");
   await(()->NotificationTracker.count(TEST)==3,"Three captured notifications retained outside Social and Dev cards");
   runOnMainSync(()->{NotificationLedger.Entry preview=NotificationTracker.previews.get(TEST);check(preview!=null&&preview.title.startsWith("Card notification test")&&preview.body.equals("Temporary verification alert"),"Live notification title and content captured");NotificationTracker service=NotificationTracker.running.get();service.load();service.publish();check(NotificationTracker.previews.get(TEST).body.equals("Temporary verification alert"),"Saved preview content restored from private preferences");});

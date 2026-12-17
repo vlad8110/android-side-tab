@@ -76,7 +76,7 @@ public final class ForegroundAppCheck extends Instrumentation {
         if(window.type!=WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)return false;
         java.util.ArrayList<View> matches=new java.util.ArrayList<>();
         view.findViewsWithText(matches,title,View.FIND_VIEWS_WITH_TEXT);
-        return !matches.isEmpty() && find(view,"Back")!=null;
+        return title.contentEquals(view.getAccessibilityPaneTitle());
     }
     private boolean hasTriggerPulse(){return hasTriggerPulse(null);}
     private boolean hasTriggerPulse(RockerKey expected){
@@ -126,40 +126,83 @@ public final class ForegroundAppCheck extends Instrumentation {
         waitForIdleSync();
         runOnMainSync(()->{if(panel()!=null||hasTriggerPulse())throw new AssertionError("Untrusted broadcast activated feedback or panel");});
         String relay="am broadcast -f 0x20 -n com.arlosoft.macrodroid/.ButtonSender -a dev.vlad.socialmenu.OPEN_";
-        String[] actions={"SOCIAL","DEV","SETTINGS","NOTIFICATIONS"};
-        String[] titles={"Social & dating","Dev tools","Settings","Notifications"};
+        String[] actions={"SOCIAL","DEV","SETTINGS","NOTIFICATIONS","SEARCH"};
+        String[] titles={"Socials","Dev","Settings","Notifications","Search apps"};
         for(int i=0;i<actions.length;i++){
             String title=titles[i];
             shell(relay+actions[i]);
             await(()->floatingTitle(title),"Direct button must open "+title);
-            RockerKey expected=new RockerKey[]{RockerKey.UP,RockerKey.UP,RockerKey.UNKNOWN,RockerKey.DOWN}[i];
+            RockerKey expected=new RockerKey[]{RockerKey.UP,RockerKey.UP,RockerKey.UNKNOWN,RockerKey.DOWN,RockerKey.DOWN}[i];
             await(()->hasTriggerPulse(expected),"Accepted macro should pulse beside the rocker");
             verify(original,color);
             await(()->!hasTriggerPulse(),"Feedback must expire");
         }
         shell(relay+"SHORTCUTS");
-        await(()->find(panel(),"Open Notifications")!=null,"Direct button opens main card");
+        await(()->panel()!=null&&"Main card".contentEquals(panel().getAccessibilityPaneTitle()),"Direct button opens main card");
+        await(()->hasTriggerPulse(RockerKey.DOWN),"Main card broadcast must highlight Volume Down");
         verify(original,color);
         shell("input keyevent KEYCODE_BACK");
         await(()->panel()==null,"Direct button panel closes");
         verify(original,color);
     }
+    void verifyActivityReturn(String original)throws IOException{
+        // Launch Activity may pause the fixture. Each resume increments its blue channel.
+        long end=SystemClock.elapsedRealtime()+3000;
+        while(SystemClock.elapsedRealtime()<end){
+            if(original.equals(resumed())){
+                int pixel=appPixel();
+                if(pixel>=0xff184451 && pixel<=0xff184453)return;
+            }
+            SystemClock.sleep(50);
+        }
+        throw new AssertionError("Original app must resume and remain visible behind the main card");
+    }
+    void mainButton(String original)throws IOException{
+        Context context=getTargetContext();
+        NotificationTracker.counts=java.util.Collections.singletonMap(APP,1);
+        try{
+            if(EdgeTabService.edgeDestination(context)!=NotificationsMenuActivity.class)
+                throw new AssertionError("Waiting alert must still redirect edge taps");
+            String main="am start -n dev.vlad.socialmenu/.ShortcutMenuActivity";
+            shell(main+" -a android.intent.action.MAIN");
+            await(()->panel()!=null&&"Main card".contentEquals(panel().getAccessibilityPaneTitle()) && panel().hasWindowFocus(),
+                    "Main button must show shortcuts despite waiting alerts");
+            await(()->hasTriggerPulse(RockerKey.DOWN),"Main button must highlight Volume Down");
+            verifyActivityReturn(original);
+            click("Open Notifications");
+            await(()->floatingTitle("Notifications"),"Bell must still open Notifications");
+            click("Open Favorites");
+            await(()->floatingTitle("Main card"),"Favorites must bypass the waiting alert redirect");
+            if(NotificationTracker.count(APP)!=1)throw new AssertionError("Favorites changed the pending alert");
+            click("Open Notifications");
+            await(()->floatingTitle("Notifications"),"The toggle must reopen alerts");
+            shell(main+" --es volume_key up");
+            await(()->panel()!=null&&"Main card".contentEquals(panel().getAccessibilityPaneTitle()) && panel().hasWindowFocus(),
+                    "Repeating the shortcut must return to the main card");
+            await(()->hasTriggerPulse(RockerKey.UP),"Explicit rocker override must work on the main card");
+            verifyActivityReturn(original);
+            shell("input keyevent KEYCODE_BACK");
+            await(()->panel()==null,"One Back must close the main card");
+        }finally{
+            NotificationTracker.counts=java.util.Collections.emptyMap();
+        }
+    }
     void activityButtons(String original)throws IOException{
-        String[] names={"MenuActivity","DevMenuActivity","SettingsMenuActivity","NotificationsMenuActivity"};
-        String[] titles={"Social & dating","Dev tools","Settings","Notifications"};
+        String[] names={"MenuActivity","DevMenuActivity","SettingsMenuActivity","NotificationsMenuActivity","SearchMenuActivity"};
+        String[] titles={"Socials","Dev","Settings","Notifications","Search apps"};
         for(int i=0;i<names.length;i++){
             String title=titles[i];
             shell("am start -a android.intent.action.MAIN -f 0x10000000 -n dev.vlad.socialmenu/."+names[i]);
             await(()->floatingTitle(title),"Button must open floating "+title);
-            RockerKey expected=new RockerKey[]{RockerKey.UP,RockerKey.UP,RockerKey.UNKNOWN,RockerKey.DOWN}[i];
+            RockerKey expected=new RockerKey[]{RockerKey.UP,RockerKey.UP,RockerKey.UNKNOWN,RockerKey.DOWN,RockerKey.DOWN}[i];
             await(()->hasTriggerPulse(expected),"Launch Activity trigger should pulse");
             // Launch Activity can briefly pause the app. It must resume behind the card.
             long end=SystemClock.elapsedRealtime()+3000;
             while(!original.equals(resumed()) && SystemClock.elapsedRealtime()<end)SystemClock.sleep(50);
             if(!original.equals(resumed()))throw new AssertionError("Button took over the screen");
         }
-        click("Back");
-        await(()->find(panel(),"Open Notifications")!=null,"Button Back returns to floating hub");
+        shell("input keyevent KEYCODE_BACK");
+        await(()->panel()!=null&&"Main card".contentEquals(panel().getAccessibilityPaneTitle()),"Button Back returns to floating hub");
         shell("input keyevent KEYCODE_BACK");
         await(()->panel()==null,"Button panel closes");
         Context c=getTargetContext();
@@ -188,6 +231,57 @@ public final class ForegroundAppCheck extends Instrumentation {
         int actual=appPixel();
         if(actual!=color)throw new AssertionError("Side Tab obscured the app outside the card: "+Integer.toHexString(color)+" became "+Integer.toHexString(actual));
     }
+    private void verifyHold(EdgeTabService tab){
+        VolumeDownHold press=new VolumeDownHold(()->EdgeTabService.openButton(SearchMenuActivity.class,RockerKey.DOWN));
+        long tap=SystemClock.uptimeMillis();
+        runOnMainSync(()->{
+            press.event(new KeyEvent(tap,tap,KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_VOLUME_DOWN,0));
+            press.event(new KeyEvent(tap,tap+60,KeyEvent.ACTION_UP,KeyEvent.KEYCODE_VOLUME_DOWN,0));
+        });
+        SystemClock.sleep(450);
+        runOnMainSync(()->{if(panel()!=null)throw new AssertionError("Short tap opened Search");});
+        long held=SystemClock.uptimeMillis();
+        runOnMainSync(()->press.event(new KeyEvent(held,held,KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_VOLUME_DOWN,0)));
+        await(()->floatingTitle("Search apps"),"Search must open before key release");
+        runOnMainSync(()->{
+            if(!press.alreadyOpened())throw new AssertionError("Duplicate launch during hold");
+            press.event(new KeyEvent(held,SystemClock.uptimeMillis(),KeyEvent.ACTION_UP,KeyEvent.KEYCODE_VOLUME_DOWN,0));
+            if(!press.alreadyOpened())throw new AssertionError("Duplicate launch at release");
+        });
+        // The Fold can deliver a second Search request well after key-up.
+        // Check both the hold guard and the overlay path independently.
+        SystemClock.sleep(950);
+        await(()->!hasTriggerPulse(),"Hold marker did not finish");
+        boolean[] kept=new boolean[3];
+        runOnMainSync(()->{
+            kept[0]=press.alreadyOpened();
+            View first=panel();
+            android.widget.EditText query=first.findViewWithTag("app-search");
+            query.setText("calendar");
+            EdgeTabService.openButton(SearchMenuActivity.class,RockerKey.DOWN);
+            kept[1]=first==panel()&&query==panel().findViewWithTag("app-search")
+                    &&"calendar".contentEquals(query.getText());
+        });
+        waitForIdleSync();
+        runOnMainSync(()->kept[2]=!hasTriggerPulse());
+        if(!kept[0]||!kept[1]||!kept[2])throw new AssertionError("Release replay suppressed="+kept[0]
+                +", same search and query="+kept[1]+", no repeated rocker="+kept[2]);
+        runOnMainSync(()->{
+            View drawer=(View)panel().getParent();
+            drawer.performClick();
+            drawer.animate().cancel();
+        });
+        await(()->panel()==null&&tab.handle.isShown(),"Canceled drawer close must restore the edge tab");
+        long again=SystemClock.uptimeMillis();
+        runOnMainSync(()->press.event(new KeyEvent(again,again,KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_VOLUME_DOWN,0)));
+        await(()->floatingTitle("Search apps"),"Next deliberate hold must still open Search");
+        runOnMainSync(()->{
+            press.event(new KeyEvent(again,SystemClock.uptimeMillis(),KeyEvent.ACTION_UP,KeyEvent.KEYCODE_VOLUME_DOWN,0));
+            ((View)panel().getParent()).performClick();
+        });
+        await(()->panel()==null&&tab.handle.isShown(),"Second hold closes");
+        await(()->!press.alreadyOpened(),"Independent later Search action was blocked");
+    }
     @Override public void onStart(){
         Bundle out=new Bundle();int status=0;
         Context c=getTargetContext();
@@ -197,6 +291,17 @@ public final class ForegroundAppCheck extends Instrumentation {
                 new Intent(c,TabletSetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             runOnMainSync(()->c.startForegroundService(service));
             await(()->EdgeTabService.running.get()!=null&&EdgeTabService.running.get().handle!=null,"Handle missing");
+            EdgeTabService tab=EdgeTabService.running.get();
+            await(()->tab.handle.isAttachedToWindow(),"First handle was not attached");
+            runOnMainSync(()->{
+                // Simulate loss of the window while moving between Fold displays.
+                tab.manager.removeViewImmediate(tab.handle);
+                tab.refreshVisibility();
+            });
+            await(()->tab.handle!=null&&tab.handle.isAttachedToWindow()&&tab.handle.isShown(),"Lost edge window never recovered");
+            SetupPages.open(this,setup,"Tab behavior");
+            View option=setup.getWindow().getDecorView().findViewWithTag("hold-search");
+            if(option==null)throw new AssertionError("Missing opt-in Volume Down hold control");
             runOnMainSync(setup::finish);
             shell("am start -W -f "+(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     +" -n "+APP+"/.MainActivity");
@@ -210,35 +315,44 @@ public final class ForegroundAppCheck extends Instrumentation {
             shell("input keyevent KEYCODE_VOLUME_UP");
             runOnMainSync(()->{if(hasTriggerPulse()||panel()!=null)throw new AssertionError("Unmapped volume key activated Side Tab");});
             shell("input keyevent KEYCODE_VOLUME_DOWN");
+            runOnMainSync(()->{if(hasTriggerPulse()||panel()!=null)throw new AssertionError("Unmapped Volume Down activated Side Tab");});
 
-            for(boolean match:new boolean[]{false,true}){
-                WallpaperSource.setMode(c,match?WallpaperSource.Mode.MATCH:WallpaperSource.Mode.PHOTO_OR_DEFAULT);
+            verifyHold(tab);
+            for(boolean photo:new boolean[]{false,true}){
+                if(photo){
+                    android.net.Uri uri=TestImages.create(c);
+                    try{
+                        WallpaperSource.choose(c,uri,saved->{});
+                        await(()->WallpaperSource.current()!=null&&WallpaperSource.usePhoto(c),"Photo was not applied");
+                    }finally{c.getContentResolver().delete(uri,null,null);}
+                }
                 runOnMainSync(()->EdgeTabService.running.get().handle.performClick());
                 await(()->panel()!=null&&panel().hasWindowFocus(),"Edge must open panel");verify(original,color);
                 runOnMainSync(()->{if(hasTriggerPulse())throw new AssertionError("Edge tap triggered volume feedback");});
-                click("Open Social & dating");verify(original,color);
+                click("Open Socials");verify(original,color);
                 runOnMainSync(()->{if(hasTriggerPulse())throw new AssertionError("Folder tap triggered volume feedback");});
                 shell("input keyevent KEYCODE_BACK");
-                await(()->find(panel(),"Open Notifications")!=null,"System Back returns to main card");
-                click("Open Social & dating");
-                click("Rename group");
+                await(()->panel()!=null&&"Main card".contentEquals(panel().getAccessibilityPaneTitle()),"System Back returns to main card");
+                click("Open Socials");
+                runOnMainSync(()->{View active=find(panel(),"Open Socials");active.performLongClick();((MenuPanel)find(panel(),"Open Socials").getContext()).renameDialog.getListView().performItemClick(null,0,0);});
                 await(()->editor(android.R.id.button2)!=null,"Rename editor opens over current app");
                 if(!original.equals(resumed()))throw new AssertionError("Editor paused foreground app");
                 runOnMainSync(()->editor(android.R.id.button2).performClick());
                 await(()->editor(android.R.id.button2)==null,"Rename cancelled");
                 await(()->panel()!=null && panel().hasWindowFocus()
                     && !panel().getRootWindowInsets().isVisible(WindowInsets.Type.ime()),"Keyboard closed");
-                click("Choose folder icon");click("Back");click("Back");
-                click("Open Notifications");verify(original,color);click("Back");
-                await(()->find(panel(),"Open Notifications")!=null && panel().hasWindowFocus(),
+                runOnMainSync(()->{find(panel(),"Open Socials").performLongClick();((MenuPanel)find(panel(),"Open Socials").getContext()).renameDialog.getListView().performItemClick(null,1,1);});shell("input keyevent KEYCODE_BACK");shell("input keyevent KEYCODE_BACK");
+                click("Open Notifications");verify(original,color);shell("input keyevent KEYCODE_BACK");
+                await(()->panel()!=null&&"Main card".contentEquals(panel().getAccessibilityPaneTitle()) && panel().hasWindowFocus(),
                         "Main card must regain focus before dismissal");
-                if(match)shell("input tap 12 300");
+                if(photo)shell("input tap 12 300");
                 else shell("input keyevent KEYCODE_BACK");
-                await(()->panel()==null,(match?"Outside tap":"Back")+" must close the card");
+                await(()->panel()==null,(photo?"Outside tap":"Back")+" must close the card");
                 verify(original,color);
                 await(()->EdgeTabService.running.get().handle.isShown(),"Handle returns after dismissal");
             }
             broadcastButtons(original,color);
+            mainButton(original);
             activityButtons(original);
             c.getSharedPreferences("favorite-apps",0).edit().putString("slot-0","com.android.settings").commit();
             runOnMainSync(()->EdgeTabService.running.get().handle.performClick());
@@ -247,6 +361,13 @@ public final class ForegroundAppCheck extends Instrumentation {
             long deadline=SystemClock.elapsedRealtime()+5000;
             while(!resumed().contains("com.android.settings") && SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(80);
             if(!resumed().contains("com.android.settings"))throw new AssertionError("Favorite did not launch");
+            c.getSharedPreferences("card-apps",0).edit().putString("social","[{\"label\":\"Fixture\",\"package\":\""+APP+"\"},{\"label\":\"Unavailable\",\"package\":\"not.installed\"}]").commit();
+            runOnMainSync(()->EdgeTabService.running.get().handle.performClick());
+            click("Open Socials");
+            await(()->panel()==null,"Tapping the sole visible app must close the folder overlay");
+            long launchBy=SystemClock.elapsedRealtime()+5000;
+            while(!resumed().contains(APP)&&SystemClock.elapsedRealtime()<launchBy)SystemClock.sleep(50);
+            if(!resumed().contains(APP))throw new AssertionError("Single-app folder did not launch its app");
             out.putString("stream","PASS foreground identity, visibility, Back, outside tap, activity buttons, direct buttons and full-screen opt-out");status=-1;
         }catch(Throwable e){out.putString("stream","FAILED "+android.util.Log.getStackTraceString(e));}
         finally{c.stopService(service);}

@@ -1,5 +1,87 @@
 # Release notes
 
+## 2.29-android (37)
+
+> [!IMPORTANT]
+> On **AINOTE 2**, the default **Mail** icon opens email account setup. Select **Mail → Mail details** in the activity picker to open your mail. For an existing shortcut, hold the icon and choose **Change launch target → Mail details**. [Full instructions](README.md#open-mail-on-ainote-2)
+
+- Choose the normal app launch or an exported activity for Favorites and folders. Change the target later by holding the shortcut. Settings backups preserve these choices.
+- Keep the third row of suggestions visible on short screens and use one line for Search labels when larger system text needs more room.
+- Give Favorites a taller card that fits all twelve slots and the four recent apps together. Use the available screen height and compact the rows in landscape, including in E Ink mode.
+
+## 2.28-android (36)
+
+- Keep the open Search card, typed query and scroll position when MacroDroid sends a second launch after a Volume Down hold. Releasing the button no longer replays the volume marker.
+- Ignore delayed Search actions for two seconds after releasing a successful hold, even if you have already exited Search. A new physical press resets the delay.
+
+## 2.27-android (35)
+
+- Add a **Search** label beside the other top tabs and restore the previous E Ink icons.
+- Check apps in **Suggestions** to exclude them from automatic recommendations. They remain searchable by name. Settings backups include the exclusions.
+- Add an optional 350 ms Volume Down hold in **Tab behavior**. It uses the accessibility key filter while enabled and leaves key handling to Android and existing macros.
+- Restore an edge window lost during a screen change and recover when a drawer close animation is interrupted.
+
+## 2.26-android (34)
+
+- In E Ink mode, use gray for icon areas that would blend into white paper.
+- Choose **Larger icons** and **Hide icon labels** independently in **Appearance**. Both settings work in E Ink and are included in settings backups.
+- Show up to twelve suggestions in three rows of four. Short screens use a more compact layout, and the grid still scrolls when needed.
+
+## 2.25-android (33)
+
+- Tap the magnifying glass beside Alerts or Favorites to see suggested apps or search by name. The same control works in E Ink.
+- Rank suggestions by time of day and recent usage. Optional approximate location helps Search learn which apps you open nearby. Turn it off in Permissions to clear saved area counts.
+- Open Search directly from MacroDroid with **Side Tab – Search** or `dev.vlad.socialmenu.OPEN_SEARCH`. Assign it to an existing Volume Down hold without changing other gestures.
+
+## 2.24-android (32)
+
+- Show **Icon packs** as soon as the picker opens in standard and E Ink modes. Choose a pack by name and browse or search its icons for folders, app shortcuts and Favorites.
+- Read raw XML catalogs from pack assets as well as Android resources. Show a message when no compatible pack is installed.
+
+## 2.23-android (31)
+
+- Reorder folders in **Side Tab → Folders** by dragging the six dots or tapping them to move a folder up or down. The main card uses the same order.
+- Show the app count directly under the folder name in both standard and E Ink modes. Tap the icon to change it or **+ Add apps** to add shortcuts.
+
+## 2.22-android (30)
+
+- Rename built-in and custom folders, change their icons and see app counts in **Side Tab → Folders**.
+- Select multiple apps in **Add apps** and add them together. The picker preserves selections across searches and screen rotations and skips apps already in the folder.
+
+## 2.21-android (29)
+
+- Open **Folders** in setup to add folders or remove them with confirmation. Built-in folders can be restored with their shortcuts intact. Removing a custom folder leaves installed apps and Favorites alone.
+- Shorten setup to six sections with Start or Stop and Open shortcuts at the top. Each section has a Back button.
+- Include removed built-in folders in settings backups. Earlier backups restore all built-in folders.
+
+## 2.20.2-android (28)
+
+- Replace phone wallpaper matching with **Choose wallpaper** for all cards. The selected image stays on the device and can be replaced or removed.
+- Switch between AMOLED Black and a saved photo without losing it. E Ink mode keeps its white background. Earlier matching preferences fall back to black.
+
+## 2.20.1-android (27)
+
+- Restore the flat, full-size icons from 2.19 in Favorites, folders, Recent Apps and notifications. Custom icons, icon packs and notification badges still work.
+
+## 2.20-android (26)
+
+- Pause notification capture on Stop and clear on-screen alerts when the listener disconnects. The alerts-first preference still controls the edge handle.
+- Open the item shown by a notification’s original activity action when available. Hold to roll a snooze duration, select a custom time or manage the app’s notifications in Android.
+- Keep the active folder in view and let a right swipe at the start of its strip navigate back. Mark unavailable Favorites and require an explicit replacement or removal.
+- Add the Favorites pencil, app icon choices, compatible launcher icon packs and format 7 settings backups.
+- Show four recent apps on the main card and scroll through eligible apps from the last seven days in the expanded view. Hold for App info and Force stop.
+- Choose AMOLED Black or Match phone wallpaper. Floating cards use artwork shared by the active wallpaper and fall back to black. Full-screen matching uses Android’s wallpaper. Add subtle tile edges outside E Ink mode.
+
+- Switch the top-right button from Alerts on the main card to Favorites on notifications and folders. Returning to Favorites leaves pending alerts untouched in all display modes.
+- Use equal compact controls on all cards, with centered app grids and press-and-hold folder editing. Saved icons, names, badges and folder ordering are retained.
+- Increase the card height by 14% where the display allows it, and expand Favorites to three rows of four. Settings backups include all twelve slots and remain compatible with older backups. The same layout supports black-and-white E Ink mode.
+
+- Let notification preview rows grow with their text in E Ink mode, fixing cut-off lines at larger font sizes.
+- Show each notification preview’s received time using the device’s clock format, with a date for older alerts.
+- Map Volume Down to **Side Tab – Main card** in MacroDroid with Launch Activity (`ShortcutMenuActivity`). This opens shortcuts even when notifications are waiting.
+- Fixed blank gray icons for Hevy and other apps using adaptive Lawnicons in notifications, shortcuts, and folders.
+- Tap a folder with one available shortcut to launch it directly. Hold and release to open the folder for editing, or drag to reorder. Each folder has one **+ Add app** button.
+
 ## 2.19-android — code 25
 
 - Add an optional E Ink palette in setup using the AINOTE 2 white-paper recommendation. Settings backups include the switch.

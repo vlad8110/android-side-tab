@@ -1,6 +1,0 @@
-<resources>
-  <array name="artwork">
-    <item>@drawable/wide</item>
-    <item>@drawable/tall</item>
-  </array>
-</resources>

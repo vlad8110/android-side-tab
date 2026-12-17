@@ -47,6 +47,20 @@ public final class RecentFlowCheck extends Instrumentation {
         ViewGroup grid=card.getWindow().getDecorView().findViewWithTag(row);
         return grid.getChildAt(index);
     }
+    boolean showsRecent(MenuActivity card,int index,String name){
+        View cell=item(card,"group-grid",index);
+        return cell!=null&&name.contentEquals(String.valueOf(cell.getContentDescription()));
+    }
+    void checkClose(MenuActivity card,String row,int index){
+        runOnMainSync(()->{
+            if(!item(card,row,index).performLongClick())throw new AssertionError("Missing close action");
+            android.app.AlertDialog dialog=card.panel().renameDialog;
+            if(dialog==null||!dialog.isShowing()||!"Open App info".contentEquals(dialog.getButton(-1).getText()))
+                throw new AssertionError("App info confirmation unavailable");
+            dialog.cancel();
+        });
+        waitForIdleSync();
+    }
     @Override public void onStart(){
         Bundle out=new Bundle();
         try{
@@ -55,8 +69,8 @@ public final class RecentFlowCheck extends Instrumentation {
             shell("am start -W -n "+APP+"/.MainActivity");
             awaitForeground(APP);
             MenuActivity history=open(RecentMenuActivity.class);
-            await(()->NAME.equals(item(history,"group-grid",0).getContentDescription())
-                    &&"Settings".equals(item(history,"group-grid",1).getContentDescription()),
+            await(()->showsRecent(history,0,NAME)
+                    &&showsRecent(history,1,"Settings"),
                     "Cold Recent Apps must load real launches, newest first");
             shell("am start -W -a android.settings.SETTINGS");
             awaitForeground("com.android.settings");
@@ -64,12 +78,14 @@ public final class RecentFlowCheck extends Instrumentation {
             await(()->"Recent app: Settings".equals(item(hub,"recents-row",0).getContentDescription())
                     &&("Recent app: "+NAME).equals(item(hub,"recents-row",1).getContentDescription()),
                     "Repeated app must move to the front");
+            checkClose(hub,"recents-row",1);
             runOnMainSync(()->item(hub,"recents-row",1).performClick());
             await(()->hub.isFinishing(),"Opening a recent app closes the panel");
             awaitForeground(APP);
             MenuActivity reopened=open(RecentMenuActivity.class);
-            await(()->NAME.equals(item(reopened,"group-grid",0).getContentDescription()),
+            await(()->showsRecent(reopened,0,NAME),
                     "Tapped app must become the latest activity");
+            checkClose(reopened,"group-grid",0);
             shell("appops set dev.vlad.socialmenu GET_USAGE_STATS ignore");
             MenuActivity denied=open(ShortcutMenuActivity.class);
             for(int i=0;i<4;i++)if(item(denied,"recents-row",i).getContentDescription()!=null)
@@ -78,7 +94,7 @@ public final class RecentFlowCheck extends Instrumentation {
             if(!privateCard.panel().choices().isEmpty())throw new AssertionError("History visible without access");
             shell("appops set dev.vlad.socialmenu GET_USAGE_STATS allow");
             MenuActivity allowed=open(RecentMenuActivity.class);
-            await(()->NAME.equals(item(allowed,"group-grid",0).getContentDescription()),"Re-grant restores history");
+            await(()->showsRecent(allowed,0,NAME),"Re-grant restores history");
             runOnMainSync(allowed::finish);
             out.putString("stream","PASS actual launches, ordering, shortcut tap, access off/on");
             finish(-1,out);

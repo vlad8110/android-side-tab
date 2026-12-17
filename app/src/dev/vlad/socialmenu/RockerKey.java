@@ -11,7 +11,7 @@ enum RockerKey {
         if ("down".equalsIgnoreCase(key)) return DOWN;
         // Existing personal MacroDroid Launch Activity actions supply only the target card.
         if (screen == MenuActivity.class || screen == DevMenuActivity.class) return UP;
-        if (screen == NotificationsMenuActivity.class) return DOWN;
+        if (screen == SearchMenuActivity.class || screen == ShortcutMenuActivity.class || screen == NotificationsMenuActivity.class) return DOWN;
         return UNKNOWN;
     }
 }

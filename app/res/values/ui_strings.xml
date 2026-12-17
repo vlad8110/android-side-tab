@@ -1,11 +1,17 @@
 <resources>
+    <string name="search_tab">Search</string>
+    <string name="suggestion_load_error">Apps unavailable</string>
+    <string name="hold_search">Hold Volume Down for Search</string>
+    <string name="large_icons">Larger icons</string>
+    <string name="hide_icon_labels">Hide icon labels</string>
+    <string name="main_card_activity">Side Tab – Main card</string>
     <string name="back_label">Back</string>
     <string name="return_date">Return date</string>
     <string name="return_time">Return time</string>
     <string name="invalid_local_time">That local time does not exist. Choose another time.</string>
     <string name="future_time">Choose a time in the future.</string>
     <string name="save_failed">Could not save. Try again.</string>
-    <string name="solid_dark_cards">Solid dark cards</string>
+    <string name="solid_dark_cards">AMOLED Black</string>
     <string name="monochrome">Monochrome</string>
     <string name="move_earlier">Move earlier</string>
     <string name="move_later">Move later</string>
@@ -16,22 +22,18 @@
     <item name="move_later_action" type="id"/>
     <item name="edit_item_action" type="id"/>
     <string name="keep_app_visible">Keep current app visible</string>
-    <string name="match_phone_wallpaper">Match phone wallpaper</string>
-    <string name="background_mono">Monochrome hides the background.</string>
-    <string name="background_solid">Solid dark cards are on.</string>
-    <string name="background_fixed">Saved photo. It stays the same when your wallpaper changes.</string>
-    <string name="background_default">Dark default. Matching is off.</string>
-    <string name="background_shared">Floating cards follow the active wallpaper’s shared image.</string>
-    <string name="background_colors">Floating cards use colors only. No shared image is available.</string>
-    <string name="background_unavailable">No image or colors available. Floating cards use solid dark.</string>
-    <string name="background_checking">Checking card background…</string>
-    <string name="background_help">Match follows the home wallpaper. Floating cards use shared artwork when available, otherwise wallpaper colors. Full screen shows the wallpaper directly. Turn both switches off to restore your saved photo or dark default.</string>
-    <string name="background_pick_help">Use a fixed photo. Saving it turns off matching and solid dark. No storage permission is needed.</string>
+    <string name="choose_wallpaper">Choose wallpaper</string>
+    <string name="saved_wallpaper">Saved wallpaper</string>
+    <string name="remove_wallpaper">Remove wallpaper</string>
+    <string name="wallpaper_help">Choose one photo for all Side Tab cards. Your phone wallpaper stays unchanged.</string>
     <string name="choose_folder_icon">Choose folder icon</string>
     <string name="folder_icons">Folder icons</string>
     <string name="icon_selected">Selected</string>
     <string name="add_app_folder">Add app folder</string>
     <string name="return_to_main">Back to main card</string>
+    <string name="rename_folder">Rename folder</string>
+    <string name="save_folder">Save</string>
+    <string name="add_selected_count">Add (%1$d)</string>
     <string name="create_folder">Create</string>
     <string name="folder_name">Folder name</string>
     <string name="enter_folder_name">Enter a folder name</string>
@@ -44,4 +46,15 @@
     <string name="alerts_first">Open Notifications when alerts are waiting</string>
     <string name="e_ink_mode">E Ink mode</string>
     <string name="e_ink_help">Use the AINOTE 2 palette: white cards, black text and monochrome icons. Turn off to return to your saved background.</string>
+    <string name="notification_received">Received %1$s</string>
+    <string name="notification_time_unavailable">Time unavailable</string>
+    <string name="remove_folder">Remove</string>
+    <string name="restore_folder">Restore</string>
+    <string name="open_shortcuts">Open shortcuts</string>
+    <string name="start_side_tab">Start side tab</string>
+    <string name="stop_side_tab">Stop side tab</string>
+    <string name="search_activity">Side Tab – Search</string>
+    <string name="search_apps">Search apps</string>
+    <string name="suggest_nearby">Location for suggestions</string>
+    <string name="suggest_location_help">Optional. When Search is open, use your approximate area to learn which apps you launch there. Turning this off clears saved area counts.</string>
 </resources>

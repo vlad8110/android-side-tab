@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.vlad.socialmenu.tests">
   <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36"/>
+  <instrumentation android:name="dev.vlad.socialmenu.ActivityShortcutCheck" android:targetPackage="dev.vlad.socialmenu"/>
+  <instrumentation android:name="dev.vlad.socialmenu.SearchCheck" android:targetPackage="dev.vlad.socialmenu"/>
+  <instrumentation android:name="dev.vlad.socialmenu.FolderSettingsCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <instrumentation android:name="dev.vlad.socialmenu.CardFlowCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <instrumentation android:name="dev.vlad.socialmenu.NotificationPreviewCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <instrumentation android:name="dev.vlad.socialmenu.NotificationSnoozeCheck" android:targetPackage="dev.vlad.socialmenu"/>
@@ -29,12 +32,13 @@
   <instrumentation android:name="dev.vlad.socialmenu.CardMotionCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <instrumentation android:name="dev.vlad.socialmenu.RockerMapCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <instrumentation android:name="dev.vlad.socialmenu.CardSwipeCheck" android:targetPackage="dev.vlad.socialmenu"/>
+  <instrumentation android:name="dev.vlad.socialmenu.NotificationLayoutCheck" android:targetPackage="dev.vlad.socialmenu"/>
+  <instrumentation android:name="dev.vlad.socialmenu.CompactLayoutCheck" android:targetPackage="dev.vlad.socialmenu"/>
+  <instrumentation android:name="dev.vlad.socialmenu.AlertActionCheck" android:targetPackage="dev.vlad.socialmenu"/>
+  <instrumentation android:name="dev.vlad.socialmenu.ShortcutOptionsCheck" android:targetPackage="dev.vlad.socialmenu"/>
   <application android:label="Temporary card checks" android:allowBackup="false">
-    <service android:name="dev.vlad.socialmenu.PatternWallpaper" android:exported="true"
-        android:permission="android.permission.BIND_WALLPAPER">
-      <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/></intent-filter>
-      <meta-data android:name="android.service.wallpaper" android:resource="@xml/pattern"/>
-      <meta-data android:name="dev.vlad.socialmenu.artwork" android:resource="@array/artwork"/>
-    </service>
+    <activity android:name="android.app.Activity" android:exported="true">
+      <intent-filter><action android:name="org.adw.launcher.THEMES"/></intent-filter>
+    </activity>
   </application>
 </manifest>

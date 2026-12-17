@@ -21,6 +21,7 @@ final class FloatingPanel extends Dialog implements MenuPanel.Host {
     private LinearLayout content;
     private MenuPanel panel;
     private boolean closing;
+    private final Runnable finishRetraction=()->{if(closing&&isShowing())dismiss();};
     private int travel;
 
     FloatingPanel(Context windowContext, int handleTop) {
@@ -122,17 +123,26 @@ final class FloatingPanel extends Dialog implements MenuPanel.Host {
 
     boolean isRetracting() { return closing; }
 
+    boolean showingSearch() {
+        return !closing && isShowing() && panel instanceof SearchPanel;
+    }
+
     @Override public void cancel() { closePanel(); }
 
     @Override public void closePanel() {
         if (closing) return;
         closing = true;
-        if (isShowing() && ValueAnimator.areAnimatorsEnabled()) slideTo(travel, this::dismiss);
+        if (isShowing() && ValueAnimator.areAnimatorsEnabled()) {
+            // A canceled property animation skips its end action, hiding both grips.
+            drawer.postDelayed(finishRetraction, (long)(SLIDE_MS*ValueAnimator.getDurationScale())+400);
+            slideTo(travel, this::dismiss);
+        }
         else dismiss();
     }
 
     @Override protected void onStop() {
         triggerPulse.clear();
+        drawer.removeCallbacks(finishRetraction);
         drawer.animate().cancel();
         panel.dispose();
         super.onStop();

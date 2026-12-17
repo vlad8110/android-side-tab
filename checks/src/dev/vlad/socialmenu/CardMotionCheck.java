@@ -59,6 +59,9 @@ public final class CardMotionCheck extends Instrumentation {
         return null;
     }
     private android.graphics.Rect tap(String label){
+        return press(label,65);
+    }
+    private android.graphics.Rect press(String label,long duration){
         long end=SystemClock.uptimeMillis()+8000;
         android.graphics.Rect before=null;
         while(SystemClock.uptimeMillis()<end){
@@ -66,7 +69,7 @@ public final class CardMotionCheck extends Instrumentation {
             if(rect!=null && rect.equals(before)){
                 long down=SystemClock.uptimeMillis();
                 sendTouch(down,MotionEvent.ACTION_DOWN,rect);
-                SystemClock.sleep(65);
+                SystemClock.sleep(duration);
                 sendTouch(down,MotionEvent.ACTION_UP,rect);
                 return rect;
             }
@@ -123,13 +126,13 @@ public final class CardMotionCheck extends Instrumentation {
                 check(h[0]+handle.getWidth()==c[0],"Tab must touch the card");
                 check(Math.abs(h[1]-resting.top)<=1,"Tab must keep its chosen height: closed="+resting+" open="+h[1]+" cardTop="+c[1]+" requested="+EdgeTabService.running.get().layout.y);
             });
-            tap("Open Reading");
-            await(()->floatingCard()!=null && named("Rename Reading")!=null,"Custom folder must open in overlay");
+            press("Open Reading",ViewConfiguration.getLongPressTimeout()+250L);
+            await(()->floatingCard()!=null && floatingCard()!=null&&"Reading".contentEquals(floatingCard().getAccessibilityPaneTitle()),"Custom folder must open in overlay");
             main(()->{
                 check(named("Settings")!=null,"Added app must reopen inside its custom folder");
                 check(!getTargetContext().getSharedPreferences("card-apps",0).contains("settings"),"Built-in Settings folder was overwritten");
             });
-            tap("Back");
+            shell("input keyevent KEYCODE_BACK");
             await(()->named("Open Reading")!=null,"Back must return to the main drawer");
             main(()->check("symbol:star".equals(named("Open Reading").getTag()),"Custom icon was lost"));
             tap("Close shortcut drawer");
@@ -151,9 +154,11 @@ public final class CardMotionCheck extends Instrumentation {
         info.flags|=android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
         getUiAutomation().setServiceInfo(info);
         TabletSetupActivity setup=(TabletSetupActivity)startActivitySync(new Intent(getTargetContext(),TabletSetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_MULTIPLE_TASK));settle();
+        SetupPages.open(this,setup,"Folders");
         main(()->{View create=find(setup.getWindow().getDecorView(),"Add app folder");check(create!=null,"Setup must offer creation of additional app folders");create.performClick();});settle();
         main(()->{EditText name=null;for(View root:WindowInspector.getGlobalWindowViews()){EditText candidate=input(root);if(candidate!=null&&candidate.isShown())name=candidate;}check(name!=null,"New folder has a name field");name.setText("Reading");View create=named("Create");check(create!=null,"Folder dialog has Create");create.performClick();});settle();
         main(()->{setup.getSharedPreferences("edge-tab",0).edit().putFloat("position",.2f).apply();setup.startForegroundService(service);});
+        SetupPages.back(this,setup);
         main(()->{View preview=find(setup.getWindow().getDecorView(),"Open shortcuts");preview.performClick();});settle();
         main(()->{View folder=named("Open Reading");check(folder!=null,"Created folder appears in main card");folder.performClick();});settle();
         main(()->{
@@ -173,9 +178,11 @@ public final class CardMotionCheck extends Instrumentation {
             }
             throw new AssertionError("Settings missing from app picker");
         });
+        main(()->MenuActivity.activeMenu.get().panel().renameDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick());settle();
+        press("Open Reading",ViewConfiguration.getLongPressTimeout()+250L);
         tap("Choose folder icon");
         tap("Use Star");
-        await(()->named("Rename Reading")!=null,"Choosing an icon must return to Reading");
+        await(()->MenuActivity.activeMenu.get()!=null&&!MenuActivity.activeMenu.get().panel().pickerOpen&&"Reading".equals(MenuActivity.activeMenu.get().panel().cardTitle()),"Choosing an icon must return to Reading");
         main(()->{check(named("Reading")!=null,"Custom folder opens");View handle=named("Back to main card");check(handle!=null,"Attached handle remains available on folder view");MenuActivity activity=MenuActivity.activeMenu.get();View card=activity.getWindow().getDecorView().findViewWithTag("side-tab-panel");int[] c=new int[2],h=new int[2];card.getLocationOnScreen(c);handle.getLocationOnScreen(h);check(h[0]<c[0]&&h[0]+handle.getWidth()>=c[0],"Handle touches card's left edge");check(card.getScaleX()==1&&card.getTranslationX()==0,"Card settles without residual transform");handle.performClick();});settle();
         main(()->{View folder=named("Open Reading");check(folder!=null,"Custom folder survives navigation");MenuActivity.activeMenu.get().finish();setup.finish();});
         previousScale=shell("settings get global animator_duration_scale");

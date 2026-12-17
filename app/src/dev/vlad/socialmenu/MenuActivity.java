@@ -28,8 +28,13 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
   super.onCreate(state);
   // Preserve the existing Launch Activity components without keeping an Activity
   // in front of the user's app. Navigation inside setup's preview stays full-screen.
-  pendingPulse=state==null && isButtonEntry() && !PREVIEW.equals(getIntent().getAction());
-  if(pendingPulse && EdgeTabService.openButton(getClass(),RockerKey.from(getClass(),getIntent()))){
+  boolean entry=state==null && isButtonEntry() && !PREVIEW.equals(getIntent().getAction());
+  pendingPulse=entry && !fromTab();
+  if(pendingPulse && this instanceof SearchMenuActivity
+      && !SearchMenuActivity.FROM_HOLD.equals(getIntent().getAction()) && LockScreenTabService.duplicateSearch()){
+   pendingPulse=false;finish();return;
+  }
+  if(entry && EdgeTabService.openButton(getClass(),pendingPulse?RockerKey.from(getClass(),getIntent()):null)){
    pendingPulse=false;
    finish();
    return;
@@ -42,9 +47,12 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
   getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
       android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,panel::handleBack);
  }
+ private boolean fromTab(){
+  return this instanceof SearchMenuActivity && SearchMenuActivity.FROM_TAB.equals(getIntent().getAction());
+ }
  private boolean isButtonEntry(){
   Class<?> screen=getClass();
-  return screen==MenuActivity.class || screen==DevMenuActivity.class
+  return screen==ShortcutMenuActivity.class || screen==SearchMenuActivity.class || screen==MenuActivity.class || screen==DevMenuActivity.class
       || screen==SettingsMenuActivity.class || screen==NotificationsMenuActivity.class;
  }
  @Override protected void onStart(){
@@ -67,7 +75,7 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
  }
  @Override protected void onNewIntent(Intent intent){
   super.onNewIntent(intent);setIntent(intent);claimMenu();panel.showMenu();
-  pendingPulse=isButtonEntry() && !PREVIEW.equals(intent.getAction());
+  pendingPulse=isButtonEntry() && !fromTab() && !PREVIEW.equals(intent.getAction());
   if(hasWindowFocus())showPendingPulse();
  }
  @Override protected void onSaveInstanceState(Bundle state){
@@ -75,6 +83,7 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
  }
  @Override protected void onStop(){
   triggerPulse.clear();
+  if(panel instanceof SearchPanel)((SearchPanel)panel).stopUpdates();
   visibleCards.remove(this);EdgeTabService.cardsChanged();super.onStop();
  }
  @Override protected void onDestroy(){
@@ -96,22 +105,12 @@ public class MenuActivity extends Activity implements MenuPanel.Host {
  }
  @Override public void displayPanel(LinearLayout card){
   Window w=getWindow();
-  WindowManager.LayoutParams a=w.getAttributes();
   PanelBackdrop backdrop=new PanelBackdrop(this);
   backdrop.addPanel(panel,card);
-  boolean match=backdrop.showsWallpaper();
-  boolean wasMatching=(a.flags&WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)!=0;
-  if(match){
-   a.flags|=WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER;
-   if(android.os.Build.VERSION.SDK_INT>=34)a.setWallpaperTouchEventsEnabled(false);
-  }else a.flags&=~WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER;
-  w.setAttributes(a);
   TabletAppearance.apply(this,card);
   super.setContentView(backdrop);
   TabletAppearance.paperSystemBars(w,TabletAppearance.eInk(this));
   panel.animateEntry(card);
   backdrop.requestApplyInsets();
-  // Hide the app underneath while Android draws the home wallpaper behind this window.
-  if(match!=wasMatching)setTranslucent(!match);
  }
 }

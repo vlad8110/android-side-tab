@@ -1,78 +1,60 @@
 package dev.vlad.socialmenu;
 
 import android.app.Instrumentation;
-import android.app.WallpaperManager;
-import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Rect;
-import android.os.Bundle;
-import android.os.SystemClock;
+import android.graphics.*;
+import android.net.Uri;
+import android.os.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
-/** On a disposable emulator, replace a live home wallpaper while the drawable is still open. */
 public final class FloatingWallpaperCheck extends Instrumentation {
-    @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
+    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
 
-    private void expect(WallpaperCard card, int upper, int lower) {
-        Bitmap image = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
-        long deadline = SystemClock.elapsedRealtime() + 8000;
-        try {
-            do {
-                runOnMainSync(() -> {
-                    card.setBounds(0, 0, 300, 300);
-                    card.draw(new Canvas(image));
-                });
-                if (matches(image.getPixel(150, 35), upper) && matches(image.getPixel(150, 265), lower))
-                    return;
-                SystemClock.sleep(80);
-            } while (SystemClock.elapsedRealtime() < deadline);
-            throw new AssertionError("Card did not follow the active wallpaper: "
-                    + Integer.toHexString(image.getPixel(150, 35)) + "/"
-                    + Integer.toHexString(image.getPixel(150, 265)));
-        } finally { image.recycle(); }
+    private void choose(int color) throws Exception {
+        Context app=getTargetContext();
+        Uri photo=TestImages.create(app,color);
+        try{
+            CountDownLatch saved=new CountDownLatch(1);
+            WallpaperSource.choose(app,photo,ok->{if(ok)saved.countDown();});
+            if(!saved.await(8,TimeUnit.SECONDS))throw new AssertionError("Wallpaper import failed");
+            waitForIdleSync();
+        }finally{app.getContentResolver().delete(photo,null,null);}
     }
 
-    private boolean matches(int c, int wanted) {
-        if (wanted == Color.RED) return Color.red(c) > 75 && Color.blue(c) < 15;
-        if (wanted == Color.BLUE) return Color.blue(c) > 75 && Color.red(c) < 15;
-        return Color.green(c) > Math.max(Color.red(c), Color.blue(c)) + 12;
+    private void expect(WallpaperCard card,int w,int h,int expected){
+        Bitmap bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+        runOnMainSync(()->{
+            card.setBounds(0,0,w,h);
+            card.draw(new Canvas(bitmap));
+        });
+        for(int x:new int[]{w/8,w/2,w*7/8})for(int y:new int[]{h/4,h/2,h*3/4}){
+            int pixel=bitmap.getPixel(x,y);
+            if(expected==Color.BLACK?pixel!=Color.BLACK:expected==Color.BLUE?Color.blue(pixel)<100:Color.red(pixel)<100)
+                throw new AssertionError("Unexpected card pixel "+Integer.toHexString(pixel));
+        }
+        bitmap.recycle();
     }
 
-    @Override public void onStart() {
-        Bundle result = new Bundle();
-        int status = 0;
-        Context app = getTargetContext();
-        WallpaperManager manager = WallpaperManager.getInstance(app);
-        try {
-            TabletSetupActivity setup = (TabletSetupActivity) startActivitySync(
-                    new Intent(app, TabletSetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            Rect display = setup.getWindowManager().getMaximumWindowMetrics().getBounds();
-            boolean wide = display.width() > display.height();
-            WallpaperSource.setMode(app, WallpaperSource.Mode.MATCH);
-            WallpaperCard card = new WallpaperCard(setup, true);
-            ComponentName service = new ComponentName(getContext(), PatternWallpaper.class);
-            getUiAutomation().adoptShellPermissionIdentity();
-            try {
-                // Emulator setup only. Drop shell privileges before checking Side Tab's rendering.
-                Object ok = WallpaperManager.class.getMethod("setWallpaperComponentWithFlags",
-                        ComponentName.class, int.class).invoke(manager, service, WallpaperManager.FLAG_SYSTEM);
-                if (!Boolean.TRUE.equals(ok)) throw new AssertionError("Fixture was not selected");
-            } finally { getUiAutomation().dropShellPermissionIdentity(); }
-            expect(card, wide ? Color.RED : Color.BLUE, wide ? Color.BLUE : Color.RED);
-            Bitmap other = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
-            other.eraseColor(Color.GREEN);
-            getUiAutomation().adoptShellPermissionIdentity();
-            try { manager.setBitmap(other, null, false, WallpaperManager.FLAG_SYSTEM); }
-            finally { getUiAutomation().dropShellPermissionIdentity(); other.recycle(); }
-            expect(card, Color.GREEN, Color.GREEN);
-            if (WallpaperSource.hasImage(app)) throw new AssertionError("Matching saved a fixed photo");
-            runOnMainSync(setup::finish);
-            result.putString("stream", "PASS floating artwork follows selection, orientation and replacement");
-            status = -1;
-        } catch (Throwable e) { result.putString("stream", "FAILED " + android.util.Log.getStackTraceString(e)); }
-        finish(status, result);
+    @Override public void onStart(){
+        Bundle result=new Bundle();
+        try{
+            Context app=getTargetContext();
+            app.getSharedPreferences("appearance",0).edit().putBoolean("match-wallpaper",true).commit();
+            WallpaperCard floating=new WallpaperCard(app,true),preview=new WallpaperCard(app,false);
+            expect(floating,300,400,Color.BLACK);
+            choose(Color.BLUE);
+            expect(floating,300,400,Color.BLUE);
+            expect(preview,500,250,Color.BLUE);
+            choose(Color.RED);
+            expect(floating,500,250,Color.RED);
+            expect(preview,300,400,Color.RED);
+            WallpaperSource.setPhoto(app,false);waitForIdleSync();
+            expect(floating,300,400,Color.BLACK);
+            WallpaperSource.setPhoto(app,true);waitForIdleSync();
+            expect(preview,300,400,Color.RED);
+            result.putString("stream","PASS existing cards update, portrait and landscape, replacement and AMOLED");
+            finish(-1,result);
+        }catch(Throwable e){result.putString("stream","FAILED "+android.util.Log.getStackTraceString(e));finish(0,result);}
     }
 }

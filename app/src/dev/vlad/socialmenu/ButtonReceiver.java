@@ -17,6 +17,7 @@ final class ButtonReceiver extends BroadcastReceiver {
 
     void register(Context service) {
         String prefix = service.getPackageName() + ".OPEN_";
+        targets.put(prefix + "SEARCH", SearchMenuActivity.class);
         targets.put(prefix + "SHORTCUTS", ShortcutMenuActivity.class);
         targets.put(prefix + "SOCIAL", MenuActivity.class);
         targets.put(prefix + "DEV", DevMenuActivity.class);
@@ -37,6 +38,7 @@ final class ButtonReceiver extends BroadcastReceiver {
             if (MACRODROID.equals(info.packageName)
                     && info.getProtection() == PermissionInfo.PROTECTION_SIGNATURE
                     && info.getProtectionFlags() == 0) {
+                if(target==SearchMenuActivity.class&&LockScreenTabService.duplicateSearch())return;
                 EdgeTabService.openButton(target, RockerKey.from(target, intent));
             }
         } catch (PackageManager.NameNotFoundException ignored) {

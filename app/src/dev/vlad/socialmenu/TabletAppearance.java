@@ -4,6 +4,13 @@ import android.content.pm.PackageManager;
 import android.graphics.*;
 import android.view.View;
 final class TabletAppearance {
+ static final String LARGE_ICONS="large-icons", HIDE_LABELS="hide-icon-labels";
+ static boolean largeIcons(Context context){
+  return context.getSharedPreferences("appearance",0).getBoolean(LARGE_ICONS,false);
+ }
+ static boolean hideLabels(Context context){
+  return context.getSharedPreferences("appearance",0).getBoolean(HIDE_LABELS,false);
+ }
  static final String E_INK = "e-ink";
  private static Boolean monochrome;
  static boolean eInk(Context context){

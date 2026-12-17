@@ -11,7 +11,7 @@ final class SwipeCard extends LinearLayout {
     private final int slop;
     private final int distance;
     private final boolean eInk;
-    private boolean watching, claimed;
+    private boolean watching, claimed, atStripStart;
     private float startX, startY;
 
     SwipeCard(MenuPanel owner) {
@@ -34,7 +34,11 @@ final class SwipeCard extends LinearLayout {
     }
 
     private boolean ownsHorizontalGesture(View view, float x, float y) {
-        if (view instanceof HorizontalScrollView || view instanceof EditText ||
+        if (view instanceof HorizontalScrollView) {
+            atStripStart = !view.canScrollHorizontally(-1);
+            return !atStripStart;
+        }
+        if (view instanceof NumberPicker || view instanceof EditText ||
                 view instanceof DatePicker || view instanceof TimePicker ||
                 (owner instanceof NotificationsPanel && view instanceof ListView)) return true;
         if (!(view instanceof ViewGroup)) return false;
@@ -53,7 +57,7 @@ final class SwipeCard extends LinearLayout {
         if (action == MotionEvent.ACTION_DOWN) {
             startX = event.getX();
             startY = event.getY();
-            claimed = false;
+            claimed = atStripStart = false;
             watching = !ownsHorizontalGesture(this,startX,startY);
         } else if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_CANCEL) {
             watching = false;
@@ -62,7 +66,7 @@ final class SwipeCard extends LinearLayout {
             float dx = event.getX()-startX, dy = event.getY()-startY;
             int direction = NotificationSwipe.direction(dx,dy,slop);
             if (!claimed) {
-                if ((Math.abs(dy)>slop && direction==0) ||
+                if ((atStripStart && dx < -slop) || (Math.abs(dy)>slop && direction==0) ||
                         event.getEventTime()-event.getDownTime()>=ViewConfiguration.getLongPressTimeout()) watching=false;
                 else if (direction!=0 && (direction>0 || owner.canSwipeToNotifications())) {
                     // Cancel any pressed tile before it can launch an app on finger-up.

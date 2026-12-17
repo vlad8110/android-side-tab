@@ -2,7 +2,17 @@ package dev.vlad.socialmenu;
 import java.util.*;
 import java.util.function.Predicate;
 final class AppCatalog {
- static final class Entry {final String label,pkg;Entry(String label,String pkg){this.label=label;this.pkg=pkg;}}
+ static final class Entry {
+  final String label,pkg,activity;
+  Entry(String label,String pkg){this(label,pkg,null);}
+  Entry(String label,String pkg,String activity){this.label=label;this.pkg=pkg;this.activity=activity;}
+  String target(){return activity==null?pkg:pkg+"/"+activity;}
+  static String packageOf(String target){int slash=target.indexOf('/');return slash<0?target:target.substring(0,slash);}
+  static Entry fromTarget(String label,String target){
+   int slash=target.indexOf('/');
+   return new Entry(label,packageOf(target),slash<0?null:target.substring(slash+1));
+  }
+ }
  static final List<Entry> CONFIGURED=Collections.unmodifiableList(Arrays.asList(
   new Entry("Instagram","com.instagram.android"),
   new Entry("Facebook","com.facebook.katana"),

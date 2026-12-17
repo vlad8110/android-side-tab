@@ -11,6 +11,9 @@ public final class ShortcutOrderTest {
   String extra="folder-0123456789abcdef0123456789abcdef";
   check(ShortcutOrder.groups("social,"+extra+",settings").equals(Arrays.asList("social",extra,"settings","development")),"Custom folders survive normalization without changing hardware folder IDs");
   check(ShortcutOrder.groups(extra+","+extra+",folder-invalid").equals(Arrays.asList(extra,"social","development","settings")),"Custom IDs are unique and validated");
+  check(ShortcutOrder.visible("settings,"+extra+",social,development","settings,social").equals(Arrays.asList(extra,"development")),"Hide only selected defaults");
+  check(ShortcutOrder.visible(null,"social,development,settings").isEmpty(),"All defaults can leave the tab");
+  check(ShortcutOrder.hidden("settings,settings,"+extra+",bad").equals(Arrays.asList("settings")),"Only unique built-in folders can be hidden");
   System.out.println("PASS folder normalization, both drag directions, saved order, favorite gaps/duplicates and invalid drops");
  }
 }

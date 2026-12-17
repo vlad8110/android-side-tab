@@ -38,6 +38,7 @@ public final class RockerMapCheck extends Instrumentation {
         try{
             TabletSetupActivity setup=(TabletSetupActivity)startActivitySync(new Intent(ctx,TabletSetupActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            SetupPages.open(this,setup,"Tab behavior");
             Activity calibration=calibrate(setup);
             runOnMainSync(()->{slider(calibration).setProgress(80);find(calibration.getWindow().getDecorView(),"Save position").performClick();});
             waitForIdleSync();

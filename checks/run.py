@@ -46,7 +46,7 @@ call('shell', 'wm', 'dismiss-keyguard')
 call('shell', 'wm', 'size', size)
 call('shell', 'wm', 'density', density)
 listener = 'dev.vlad.socialmenu/.NotificationTracker'
-live = {'CardFlowCheck', 'NotificationSnoozeCheck', 'CustomSnoozeCheck', 'ShowcasePrivacy', 'NotificationCapacityCheck'}
+live = {'AlertActionCheck', 'CardFlowCheck', 'NotificationSnoozeCheck', 'CustomSnoozeCheck', 'ShowcasePrivacy', 'NotificationCapacityCheck'}
 manifest = ET.parse(ROOT / 'checks/AndroidManifest.xml').getroot()
 names = [e.get('{http://schemas.android.com/apk/res/android}name') for e in manifest.findall('instrumentation')]
 if args.only:

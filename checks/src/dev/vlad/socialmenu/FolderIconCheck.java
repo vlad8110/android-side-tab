@@ -35,8 +35,13 @@ public final class FolderIconCheck extends Instrumentation {
         return view;
     }
 
+    private void openIcons(MenuActivity card) {
+        require(card,"Open "+card.panel().cardTitle()).performLongClick();
+        card.panel().renameDialog.getListView().performItemClick(null,1,1);
+    }
+
     private void pick(MenuActivity card, String id) {
-        runOnMainSync(() -> require(card, "Choose folder icon").performClick());
+        runOnMainSync(() -> openIcons(card));
         waitForIdleSync();
         runOnMainSync(() -> {
             ListView list = (ListView) require(card, "Folder icons");
@@ -60,13 +65,13 @@ public final class FolderIconCheck extends Instrumentation {
         Bundle out = new Bundle();
         try {
             MenuActivity initial = open(ShortcutMenuActivity.class);
-            Object original = require(initial, "Open Social & dating").getTag();
+            Object original = require(initial, "Open Socials").getTag();
             Object settings = require(initial, "Open Settings").getTag();
             MenuActivity social = open(MenuActivity.class);
             int count = social.panel().choices().size();
-            require(social, "Choose folder icon");
+            require(social, "Open Socials");
             pick(social, "symbol:star");
-            runOnMainSync(() -> { require(social, "Choose folder icon").performClick(); social.panel().handleBack(); });
+            runOnMainSync(() -> { openIcons(social); social.panel().handleBack(); });
             if (social.panel().choices().size() != count) throw new AssertionError("Picker changed membership");
             MenuActivity dev = open(DevMenuActivity.class);
             pick(dev, "com.android.settings");
@@ -74,12 +79,12 @@ public final class FolderIconCheck extends Instrumentation {
             ShortcutMenuActivity hub = (ShortcutMenuActivity) open(ShortcutMenuActivity.class);
             runOnMainSync(() -> hub.panel().moveGroup("social", "settings"));
             expect(hub, "Friends", "symbol:star");
-            expect(hub, "Dev tools", "com.android.settings");
+            expect(hub, "Dev", "com.android.settings");
             expect(hub, "Settings", settings);
             pick(open(MenuActivity.class), "auto");
             MenuActivity restored = open(ShortcutMenuActivity.class);
             expect(restored, "Friends", original);
-            expect(restored, "Dev tools", "com.android.settings");
+            expect(restored, "Dev", "com.android.settings");
             runOnMainSync(restored::finish);
             out.putString("stream", "PASS independent folder icons, cancel, rename, reorder and automatic reset");
             finish(-1, out);
