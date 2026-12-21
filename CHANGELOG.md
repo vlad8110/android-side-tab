@@ -1,5 +1,177 @@
 # Release notes
 
+## 2.66-android (74)
+
+- Open **Read me** on the first-launch screen or in settings for an offline guide. Expand topics for setup, Android permissions, gestures, notification colors, folders, shortcuts, backups and troubleshooting. The guide keeps topics open when the screen rotates.
+- The AINOTE 2 instructions explain how to keep the original app while trying this edition and how to open **Mail details** when Mail goes to account setup.
+
+## 2.65-android (73)
+
+- The regular edge indicator and Alerts bell follow the highest-priority waiting notification. New alerts give the visible handle one subtle pulse. Gray signals an empty inbox. E Ink and monochrome stay black and white.
+- Search **Notification colors** in setup by app name or package. Assign red, amber, blue, purple or sage, or choose **Automatic** to follow the notification type. Backup format 17 saves these choices and accepts older backups.
+
+## 2.64-android (72)
+
+- The regular tab bar now matches the quick folders, with separate rounded charcoal buttons and larger icons. The muted red selection still slides over the wallpaper tint. E Ink keeps its compact layout.
+
+## 2.63-android (71)
+
+- Set the handle height in **Tab behavior → Tab position**. The slider updates the running tab immediately and preserves the saved height until you change it. Dragging the handle no longer moves it.
+- Quick folders have larger icons and separate rounded buttons. A tap or a slide onto a button gives a light haptic tick when system touch feedback is enabled.
+
+## 2.62-android (70)
+
+- Hold the edge tab in regular mode to reveal the first three visible folders in your saved order. Tap an icon or slide to it and release to open that folder directly.
+- Short taps still follow your Favorites and Notifications preference. Dragging the tab, E Ink and lock-screen behavior stay unchanged.
+
+## 2.61-android (69)
+
+- The open card leaves a 5 dp gap at the edge of the usable screen. The handle still travels with the card.
+- The regular tab bar follows the card's rounded corners at an even distance, above or below the grid. Both outlines use 60% opacity. E Ink keeps its strong black border.
+
+## 2.60-android (68)
+
+- Lowered the regular tab highlight and page marker to 50% opacity. The red hue, icons, labels and E Ink appearance stay the same.
+
+## 2.59-android (67)
+
+- The selected tab and page marker now use a matte red at 80% opacity in regular mode. The bar tint shows through the highlight. E Ink stays unchanged.
+
+## 2.58-android (66)
+
+- Automatic app icons follow the Smart Launcher Home pack across Favorites, folders, Search, Recent Apps and notifications. Individual icon choices stay in place.
+- Side Tab reloads changed artwork on a launcher notification or the next card opening. Missing mappings fall back to the app’s Android icon.
+
+## 2.57-android (65)
+
+- Favorites and folders use the full card below the tabs. Both display modes have larger icons, and crowded folders fit a fourth row when space allows.
+- Search moves into the tab row. Change E Ink mode under Appearance.
+- Swipe up from the bottom of Favorites to open Recent Apps. TalkBack users can choose Open recent apps on the star or bell.
+
+## 2.56-android (64)
+
+- The selected tab and page marker use a muted, solid red. The wallpaper-tinted bar has a flat finish, and the selection still slides between tabs. E Ink is unchanged.
+
+## 2.55-android (63)
+
+- The selected tab is more transparent, letting the bar’s wallpaper tint show through the red glass. Icons, labels and the page indicator stay fully opaque.
+
+## 2.54-android (62)
+
+- The regular folder bar has larger icons, labels that adjust to the available width, and a finer edge around the selected tab. The red highlight still slides between tabs.
+- A red dash marks the current page. The bar and card keep their previous dimensions, and E Ink keeps its existing design.
+
+## 2.53-android (61)
+
+- The selected tab now has a red glass highlight that deepens behind the label. The slide animation, wallpaper tint and E Ink appearance stay the same.
+
+## 2.52-android (60)
+
+- In regular mode, a translucent orange highlight slides between selected tabs on taps and swipes. The folder bar still picks up your wallpaper color.
+- E Ink and devices with animations disabled switch tabs instantly.
+
+## 2.51-android (59)
+
+- Only the active folder or Favorites tab has a frosted button shape. The other tabs still respond across their full width.
+- Removed the default blue accent. Blue and neutral wallpapers now use a silver selection. The bottom controls and E Ink appearance stay the same.
+
+## 2.50-android (58)
+
+- In regular mode, the folder bar is 25% taller. A stronger wallpaper accent and a thicker outline mark the selected tab. A neutral wallpaper gives the selected tab a blue accent.
+- Folder tabs and bottom controls have a frosted finish. The card size, app icons and E Ink layout are unchanged.
+
+## 2.49-android (57)
+
+- The folder bar in regular mode now uses a dark tint from the home screen wallpaper and a lighter outline around the selected tab. It updates when the wallpaper changes, even while the card is open.
+- The card photo, app icons and E Ink appearance stay the same. No new permissions are required.
+
+## 2.48-android (56)
+
+- Favorites and folders now have a bottom bar with Search, Recent Apps and a switch between regular and E Ink. The Search icon still follows your visibility setting.
+- Removed the Forma themes. The regular design uses your existing black or photo background. E Ink keeps its high-contrast display.
+- Settings backups from 2.47 still restore folders, shortcuts and appearance preferences. Side Tab ignores the retired theme options.
+
+## 2.44-android (52)
+
+- Search focuses the input as soon as it opens, including on a Volume Down hold.
+- Swipe left across Search to return directly to Favorites on standard Android and E Ink. Pending alerts stay intact.
+- Swipe right from Favorites to cycle through folders from right to left, then through Notifications if alerts are waiting. Swipe right on Search to return to the page that opened it.
+
+## 2.43-android (51)
+
+- When no alerts are waiting, the selected Favorites star replaces the bell. Hold the star on Favorites to edit shortcuts. Swiping left skips Notifications and the page dots reflect the shorter list.
+- The first alert brings back the bell, count and Notifications page. Clearing or snoozing the last alert returns the inbox to Favorites and leaves open folders in place.
+- A direct Notifications shortcut opens Favorites when the inbox is empty.
+
+## 2.42-android (50)
+
+- On a fresh install, choose Standard Android for Social, Productivity and Tools or E Ink for Notes, Reading and Work. Updates keep existing folders and Favorites.
+- E Ink starts with larger labeled icons and navigation shortcuts. Side Tab adds available apps and looks for the public Mail details activity for Work and Favorites.
+- E Ink skips the drawer slide, card entry animation, rocker animation and notification row rebound. Changing appearance leaves shortcuts alone.
+- Settings backups now include the starting layout. Side Tab still reads backups from earlier versions.
+
+## 2.41-android (49)
+
+- Recent Apps loads icons in the background and prepares the next three rows as you scroll. Side Tab reuses a Lawnicons index instead of scanning the catalog for each new app.
+- Keep the display’s peak refresh request active through a fling and release it when scrolling settles.
+
+## 2.40-android (48)
+
+- Pressing the Recent Apps arrow now shows a small neutral highlight. You can still tap anywhere in the footer or swipe up to open Recent Apps.
+- Card animations and scrolling request a higher refresh rate on supported displays. The request ends after interaction. E Ink mode and disabled system animations keep the system default.
+
+## 2.39-android (47)
+
+- Swipe left to go from Favorites to Notifications, through your visible folders in order and back to Favorites. The dots mark your position. Swipe across the dots to leave Notifications without dismissing an alert.
+- Open **Appearance → Move tabs to bottom** to move the entire row in standard and E Ink modes. Settings backups remember the position. Older backups keep tabs at the top.
+- Swipe down for Search or up from the bottom of Favorites for Recent Apps as before.
+
+## 2.38-android (46)
+
+- Swipe down on any Side Tab card to open Search. In a scrolled list, swipe down on the header or return to the top first.
+- Turn off **Appearance → Show Search icon** to make room for a fourth folder in the top row. Swipe-down Search and the Volume Down shortcut still work. Settings backups remember the switch.
+
+## 2.37-android (45)
+
+- Add Android Back, Home and Recent Apps to Favorites or any folder. Hold a shortcut to change its icon. Settings backups include these actions and their icon choices.
+- Search keeps the same background as the other tabs when pressed. Top-row haptics start at first contact, including when a swipe starts on a tab. Navigation still waits for a completed tap.
+
+## 2.36-android (44)
+
+- Tap a top-row icon for a light haptic click. The icon presses in and springs back when the tab stays on screen. E Ink and Android's reduced motion setting keep the icons still.
+
+## 2.35-android (43)
+
+- Return to Favorites when the last visible notification is dismissed, snoozed or cleared. An empty Notifications page stays accessible when opened deliberately.
+- Keep the floating card out of the way while Shizuku requests access. Return to the confirmation once access is granted.
+- Update the open Recent Apps card when Android reports a force stop, even after switching cards. Keep the icon hidden until the app reopens.
+- Recheck delayed stop results. If Android accepts the command but does not confirm the stop, remove the entry from Side Tab and report the uncertainty.
+
+## 2.34-android (42)
+
+- Hold a recent app and choose **Remove from Recents** to hide it from Side Tab until you open it again.
+- Choose **Force stop…** to stop an app from the card after confirmation. Requires a running Shizuku 13+ service, user authorization and the primary profile. **Open App info** remains available without Shizuku.
+
+## 2.33-android (41)
+
+- Open Recent Apps during an upward swipe from the bottom of Favorites. The arrow still works with a tap.
+- Prepare recent apps and icons in the background, draw only visible rows and refresh the list in place. Keep the entire seven-day history available to scroll.
+
+## 2.32-android (40)
+
+- Prepare Search in the background when the side tab starts or you open the main card. Show prepared results immediately, including restored searches.
+- Rebuild the app list after package changes. Refresh usage rankings without resetting the current search or scroll position. Apply Favorites and exclusions when showing suggestions.
+
+## 2.31-android (39)
+
+- Give Favorites its own page with three rows of four shortcuts. Keep the header in the same position on Favorites, folders, Recent Apps and Notifications.
+- Swipe up from the bottom of Favorites or tap the up arrow to open Recent Apps. Swipe right to return to Favorites. Swipe left on Favorites for Notifications.
+
+## 2.30-android (38)
+
+- Keep the same card size when switching pages or opening the app picker. Shorten the main card and bring the Favorites and Recent Apps headings closer to the rows above them.
+- Fit the card between the system bars on short screens. Keep scrolling available when the window is too small for all four rows.
+
 ## 2.29-android (37)
 
 > [!IMPORTANT]
